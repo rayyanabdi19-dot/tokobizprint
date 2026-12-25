@@ -4,6 +4,15 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
+import { requireAuth, requireOwner, type AuthRequest } from './src/middleware/auth.ts';
+import {
+  getOrCreateUser,
+  getSqlCustomerOrders,
+  listSqlCustomers,
+  syncOrdersToSql,
+  type SyncOrderInput,
+  type SyncOrderItemInput,
+} from './src/db/records.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -975,6 +984,109 @@ async function startServer() {
       });
     }
   });
+
+  // Owner-authenticated Cloud SQL (PostgreSQL) relational customer & order archive routes
+  app.post('/api/sql/sync-orders', requireAuth, requireOwner, async (req: AuthRequest, res: Response) => {
+    try {
+      const uid = req.user!.uid;
+      const email = req.user!.email ?? '';
+      const displayName = typeof req.user?.name === 'string' ? req.user.name : undefined;
+
+      const body = (req.body || {}) as Record<string, unknown>;
+      const rawOrders = Array.isArray(body.orders) ? body.orders.slice(0, 300) : [];
+      if (rawOrders.length === 0) {
+        res.status(400).json({ error: 'Tidak ada data transaksi untuk disinkronkan.' });
+        return;
+      }
+
+      const validChannels = new Set(['direct', 'whatsapp']);
+      const validTypes = new Set(['physical', 'digital', 'service']);
+      const sanitizedOrders: SyncOrderInput[] = [];
+
+      for (const entry of rawOrders) {
+        if (!entry || typeof entry !== 'object') continue;
+        const o = entry as Record<string, unknown>;
+        const orderCode = String(o.orderCode || '').trim().toUpperCase().slice(0, 32);
+        const customerName = String(o.customerName || '').trim().slice(0, 120);
+        const customerPhone = String(o.customerPhone || '').trim().slice(0, 30);
+        if (!orderCode || !customerName || !customerPhone) continue;
+
+        const channelRaw = String(o.channel || 'direct');
+        const rawItems = Array.isArray(o.items) ? o.items.slice(0, 50) : [];
+        const items: SyncOrderItemInput[] = rawItems
+          .map((it): SyncOrderItemInput | null => {
+            if (!it || typeof it !== 'object') return null;
+            const item = it as Record<string, unknown>;
+            const typeRaw = String(item.type || 'physical');
+            return {
+              productId: String(item.productId || '').trim().slice(0, 80),
+              name: String(item.name || 'Produk').trim().slice(0, 120),
+              price: Math.max(0, Math.round(Number(item.price || 0))),
+              quantity: Math.max(1, Math.round(Number(item.quantity || 1))),
+              type: validTypes.has(typeRaw) ? (typeRaw as SyncOrderItemInput['type']) : 'physical',
+            };
+          })
+          .filter((item): item is SyncOrderItemInput => item !== null);
+
+        sanitizedOrders.push({
+          orderCode,
+          customerName,
+          customerPhone,
+          customerAddress: String(o.customerAddress || '').trim().slice(0, 500),
+          channel: validChannels.has(channelRaw) ? (channelRaw as SyncOrderInput['channel']) : 'direct',
+          status: String(o.status || 'new').trim().slice(0, 32),
+          paymentStatus: String(o.paymentStatus || 'unpaid').trim().slice(0, 32),
+          totalAmount: Math.max(0, Math.round(Number(o.totalAmount || 0))),
+          itemCount: Math.max(0, Math.round(Number(o.itemCount || items.length))),
+          notes: String(o.notes || '').trim().slice(0, 500),
+          items,
+          createdAt: typeof o.createdAt === 'string' ? o.createdAt : null,
+        });
+      }
+
+      if (sanitizedOrders.length === 0) {
+        res.status(400).json({ error: 'Format data transaksi tidak valid.' });
+        return;
+      }
+
+      const userRow = await getOrCreateUser(uid, email, displayName);
+      const summary = await syncOrdersToSql(userRow.id, sanitizedOrders);
+      res.json(summary);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Gagal menyinkronkan data.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.get('/api/sql/customers', requireAuth, requireOwner, async (_req: AuthRequest, res: Response) => {
+    try {
+      const rows = await listSqlCustomers(200);
+      res.json({ customers: rows });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Gagal mengambil daftar pelanggan.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.get(
+    '/api/sql/customers/:customerKey/orders',
+    requireAuth,
+    requireOwner,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const customerKey = String(req.params.customerKey || '').trim().slice(0, 80);
+        if (!customerKey) {
+          res.status(400).json({ error: 'Identitas pelanggan tidak valid.' });
+          return;
+        }
+        const rows = await getSqlCustomerOrders(customerKey);
+        res.json({ orders: rows });
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : 'Gagal mengambil riwayat transaksi.';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
