@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { AlertCircle, Check } from 'lucide-react';
-import { DEFAULT_STORE_SETTINGS } from './lib/constants';
+import { DEFAULT_STORE_SETTINGS, OLD_HERO_BANNER_PATH } from './lib/constants';
 import { auth, AUTHORIZED_OWNER_EMAIL, testConnection } from './lib/firebase';
 import {
   fetchActiveProducts,
@@ -40,12 +40,14 @@ import {
   AdminProfileTab,
   AdminSettingsTab,
 } from './components/AdminCustomersSettingsProfileTab';
+import { AboutHelpPage } from './components/AboutHelpPage';
 import { AdminShell } from './components/AdminShell';
+import { AiCsChatWidget } from './components/AiCsChatWidget';
 import { CheckoutPage } from './components/CheckoutPage';
 import { ContactPage } from './components/ContactPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { MobileAdBanner } from './components/MonetizationAdSlot';
 import { OrderStatusPage } from './components/OrderStatusPage';
+import { OfflineIndicator } from './components/PWAInstallWidgets';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { PublicStorePage } from './components/PublicStorePage';
 import {
@@ -89,6 +91,10 @@ function loadPublicCache(): PublicStoreCache | null {
       settings: {
         ...DEFAULT_STORE_SETTINGS,
         ...s,
+        bannerUrl:
+          !s.bannerUrl || s.bannerUrl === OLD_HERO_BANNER_PATH
+            ? DEFAULT_STORE_SETTINGS.bannerUrl
+            : s.bannerUrl,
         updatedAt: s.updatedAt ? new Date(s.updatedAt) : undefined,
       },
       products: parsed.products.map((p) => reviveDates(p)),
@@ -134,6 +140,7 @@ function parseHashRoute(): AppRoute {
   if (segment === 'checkout') return { page: 'checkout' };
   if (segment === 'status') return { page: 'status', orderCode: param || undefined };
   if (segment === 'kontak') return { page: 'contact' };
+  if (segment === 'tentang' || segment === 'bantuan') return { page: 'about' };
   if (segment === 'admin-login') return { page: 'admin-login' };
   if (segment === 'admin') {
     const validTabs: AdminTab[] = [
@@ -165,6 +172,8 @@ function routeToHash(route: AppRoute): string {
       return route.orderCode ? `#/status/${route.orderCode}` : '#/status';
     case 'contact':
       return '#/kontak';
+    case 'about':
+      return '#/tentang';
     case 'admin-login':
       return '#/admin-login';
     case 'admin':
@@ -207,7 +216,7 @@ function BizPrintApp() {
   const [toast, setToast] = useState<string | null>(null);
 
   // Single Overlay Rule state + Social Unlock persistence
-  const [activeOverlay, setActiveOverlay] = useState<'none' | 'social_promo'>('none');
+  const [activeOverlay, setActiveOverlay] = useState<'none' | 'social_promo' | 'cs_chat'>('none');
   const [unlockState, setUnlockState] = useState<SocialUnlockState>(loadSocialUnlockState);
 
   const handleMarkTiktok = useCallback(() => {
@@ -612,11 +621,7 @@ function BizPrintApp() {
   const hasActiveOverlay = activeOverlay !== 'none';
 
   return (
-    <div
-      className={`min-h-screen flex flex-col bg-surface text-on-surface md:pb-0 ${
-        hasActiveOverlay ? 'pb-dock-clearance' : 'pb-ad-dock-clearance'
-      }`}
-    >
+    <div className="min-h-screen flex flex-col bg-surface text-on-surface pb-dock-clearance md:pb-0">
       <StoreHeader
         settings={settings}
         route={route}
@@ -624,8 +629,9 @@ function BizPrintApp() {
         isAuthenticatedAdmin={isAuthorizedAdmin}
         onNavigate={navigate}
         onOpenSocialPromo={() => setActiveOverlay('social_promo')}
-        dockAboveAd={!hasActiveOverlay}
       />
+
+      <OfflineIndicator />
 
       {route.page === 'store' && (
         <PublicStorePage
@@ -682,8 +688,9 @@ function BizPrintApp() {
         />
       )}
 
-      {/* Mobile Monetization Zone (AdMob / Pangle 56px bottom banner — auto-hidden when modal active) */}
-      <MobileAdBanner hidden={hasActiveOverlay} />
+      {route.page === 'about' && (
+        <AboutHelpPage settings={settings} onNavigate={navigate} />
+      )}
 
       {/* Single Active Overlay: Social Promo Modal (YouTube & TikTok) */}
       <SocialPromoModal
@@ -695,11 +702,22 @@ function BizPrintApp() {
         onClose={() => setActiveOverlay('none')}
       />
 
-      {/* Subtle Toast Feedback — cleared safely above dock + bottom ad banner */}
+      {/* 24/7 AI Admin CS Chat Widget — obeys Single Overlay Rule & clears mobile dock */}
+      <AiCsChatWidget
+        open={activeOverlay === 'cs_chat'}
+        triggerHidden={hasActiveOverlay}
+        products={publicProducts}
+        settings={settings}
+        onOpen={() => setActiveOverlay('cs_chat')}
+        onClose={() => setActiveOverlay('none')}
+        onNavigate={navigate}
+      />
+
+      {/* Subtle Toast Feedback — cleared safely above dock */}
       {toast && !hasActiveOverlay && (
         <div
           role="status"
-          className="fixed bottom-[10.75rem] left-4 right-4 md:left-auto md:right-5 md:bottom-5 md:max-w-sm z-50 inline-flex items-center gap-2 px-4 py-3 rounded-lg bg-ink text-on-ink text-xs font-medium shadow-lg"
+          className="fixed bottom-[6.25rem] left-4 right-4 md:left-auto md:right-5 md:bottom-5 md:max-w-sm z-50 inline-flex items-center gap-2 px-4 py-3 rounded-lg bg-ink text-on-ink text-xs font-medium shadow-lg"
         >
           <Check className="w-4 h-4 text-brand-orange shrink-0" aria-hidden="true" />
           <span className="break-words">{toast}</span>

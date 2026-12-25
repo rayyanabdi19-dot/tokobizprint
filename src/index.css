@@ -93,15 +93,6 @@
   padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
 }
 
-/* Mobile storefront clearance: 56px bottom AdMob/Pangle banner + gap + 66px floating dock + bead clearance */
-.pb-ad-dock-clearance {
-  padding-bottom: calc(10.5rem + env(safe-area-inset-bottom));
-}
-
-.dock-above-ad {
-  bottom: calc(56px + env(safe-area-inset-bottom) + 12px);
-}
-
 /* Mobile Floating Glassmorphism Notch Dock */
 .glass-dock {
   background: linear-gradient(
@@ -165,4 +156,31 @@
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes promo-dot-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
 
+@keyframes promo-thumb-in {
+  from {
+    opacity: 0.4;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-promo-progress {
+  animation: promo-dot-progress linear forwards;
+  transform-origin: left center;
+}
+
+.animate-promo-thumb {
+  animation: promo-thumb-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

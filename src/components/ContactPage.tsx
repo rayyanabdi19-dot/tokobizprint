@@ -1,7 +1,8 @@
-import { ArrowLeft, ChevronRight, Clock, Globe, Layers, Mail, MapPin, MessageCircle, Play } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Clock, Globe, HelpCircle, Info, Layers, Mail, MapPin, MessageCircle, Play } from 'lucide-react';
 import { formatWhatsAppLink } from '../lib/constants';
 import { isSafeDisplayImageUrl } from '../lib/imageUtils';
 import type { AppRoute, StoreSettings } from '../types';
+import { InstallAppListRow } from './PWAInstallWidgets';
 
 interface ContactPageProps {
   settings: StoreSettings;
@@ -153,6 +154,46 @@ export function ContactPage({ settings, onNavigate, onOpenSocialPromo }: Contact
           )}
         </section>
 
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-sm font-bold text-on-surface px-1">Aplikasi &amp; Bantuan</h2>
+
+          <InstallAppListRow />
+
+          <button
+            type="button"
+            onClick={() => onNavigate({ page: 'about' })}
+            className="w-full text-left flex items-center gap-3.5 p-4 rounded-2xl bg-surface-muted md:bg-surface border border-outline hover:border-outline-strong transition-colors active:scale-[0.99] cursor-pointer"
+          >
+            <span className="w-10 h-10 rounded-full bg-secondary text-on-surface flex items-center justify-center shrink-0">
+              <Info className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-on-surface">Tentang Aplikasi</p>
+              <p className="text-xs text-on-surface-muted truncate">
+                BizPrint Powered Microdata2r · V1.0
+              </p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate({ page: 'about' })}
+            className="w-full text-left flex items-center gap-3.5 p-4 rounded-2xl bg-surface-muted md:bg-surface border border-outline hover:border-outline-strong transition-colors active:scale-[0.99] cursor-pointer"
+          >
+            <span className="w-10 h-10 rounded-full bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+              <HelpCircle className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-on-surface">Bantuan &amp; FAQ</p>
+              <p className="text-xs text-on-surface-muted truncate">
+                digitalserviceprint.io@gmail.com
+              </p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true" />
+          </button>
+        </section>
+
         <a
           href={waHref}
           target="_blank"
@@ -162,6 +203,10 @@ export function ContactPage({ settings, onNavigate, onOpenSocialPromo }: Contact
           <MessageCircle className="w-4 h-4" aria-hidden="true" />
           <span>Chat Langsung via WhatsApp</span>
         </a>
+
+        <p className="text-center text-[11px] text-on-surface-muted pt-1">
+          BizPrint Powered Microdata2r · V1.0 · Copyright 2026
+        </p>
       </div>
     </main>
   );

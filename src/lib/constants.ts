@@ -8,8 +8,10 @@ import {
   StoreSettings,
 } from '../types';
 
+export const OLD_HERO_BANNER_PATH = '/src/assets/images/bizprint_hero_studio_1798141529297.jpg';
+
 export const BIZPRINT_IMAGES = {
-  heroStudio: '/src/assets/images/bizprint_hero_studio_1798141529297.jpg',
+  heroStudio: '/assets/aistudio/BizPrint__Belanja__Sewa___Layanan_Lengkap__1__e02f696a.png',
   businessCards: '/src/assets/images/product_business_cards_1798141530176.jpg',
   packagingBox: '/src/assets/images/product_packaging_box_1798141530841.jpg',
   brandTemplates: '/src/assets/images/product_brand_templates_1798141529756.jpg',

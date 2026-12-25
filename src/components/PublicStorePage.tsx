@@ -79,51 +79,39 @@ export function PublicStorePage({
 
   return (
     <main className="flex-1 bg-surface">
-      {/* Mobile Promo Hero Banner Card (< md) — Reference-inspired crisp dark scrim card */}
-      <section className="md:hidden px-4 pt-3 pb-2 flex flex-col gap-5">
-        <div className="relative rounded-[22px] overflow-hidden min-h-[186px] flex flex-col justify-between p-5 bg-ink shadow-[0_10px_26px_rgba(23,23,23,0.14)]">
+      {/* Mobile Promo Hero Banner (< md) — Full uncropped banner clearly visible on all screens */}
+      <section className="md:hidden px-4 pt-3 pb-2 flex flex-col gap-3.5">
+        <div className="rounded-2xl overflow-hidden border border-outline bg-surface shadow-[0_8px_22px_rgba(23,23,23,0.08)]">
           <SafeImage
             src={settings.bannerUrl || BIZPRINT_IMAGES.heroStudio}
-            alt={`Promo ${settings.storeName}`}
-            className="absolute inset-0 w-full h-full object-cover"
+            alt={`Banner ${settings.storeName}`}
+            className="w-full h-auto block object-contain"
             fallbackLabel={settings.storeName}
             priority
           />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-black/82 via-black/58 to-black/22"
-          />
-          <div className="relative z-10 flex flex-col gap-1.5 max-w-[78%]">
-            <p className="text-[11px] font-semibold text-brand-orange tracking-wide">
-              {settings.tagline}
-            </p>
-            <h1 className="text-[22px] font-bold leading-[1.18] tracking-tight text-white">
-              Produk &amp; sewa siap pesan hari ini.
-            </h1>
-            <p className="text-xs text-white/80 leading-relaxed line-clamp-2">
-              {settings.description}
-            </p>
-          </div>
-          <div className="relative z-10 flex items-center gap-2.5 pt-3">
-            <button
-              type="button"
-              onClick={() =>
-                document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
-              }
-              className="inline-flex items-center justify-center gap-1.5 px-5 min-h-[38px] rounded-full bg-brand-orange text-on-brand-orange text-xs font-bold hover:bg-brand-orange-hover active:scale-95 transition-all whitespace-nowrap cursor-pointer"
-            >
-              <span>Belanja Sekarang</span>
-            </button>
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Konsultasi via WhatsApp"
-              className="inline-flex items-center justify-center w-[38px] h-[38px] rounded-full bg-white/18 backdrop-blur-md text-white border border-white/25 hover:bg-white/28 transition-colors shrink-0"
-            >
-              <MessageCircle className="w-4 h-4" aria-hidden="true" />
-            </a>
-          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() =>
+              document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
+            }
+            className="flex-1 inline-flex items-center justify-center gap-2 px-5 min-h-[42px] rounded-full bg-brand-orange text-on-brand-orange text-xs font-bold hover:bg-brand-orange-hover active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer shadow-sm"
+          >
+            <Grid className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Jelajahi Katalog</span>
+          </button>
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Konsultasi via WhatsApp"
+            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] rounded-full bg-surface text-on-surface border border-outline-strong text-xs font-semibold hover:bg-secondary transition-colors shrink-0"
+          >
+            <MessageCircle className="w-4 h-4 text-success" aria-hidden="true" />
+            <span>WhatsApp</span>
+          </a>
         </div>
 
         {/* Mobile Circular Category Carousel */}
@@ -240,26 +228,49 @@ export function PublicStorePage({
         </div>
       </section>
 
-      {/* Desktop Hero Section (md+) */}
+      {/* Desktop Hero Section (md+) — Full-width crisp uncropped banner */}
       <section className="hidden md:block bg-secondary border-b border-outline">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-center gap-4 sm:gap-5 min-w-0">
-            <p className="text-xs font-semibold text-primary tracking-wide">
-              Toko Resmi {settings.storeName} · {settings.tagline}
-            </p>
-            <h1 className="text-4xl lg:text-[42px] font-bold leading-[1.15] tracking-tight text-on-surface max-w-xl">
-              Semua produk fisik, digital, dan jasa bisnis Anda dalam satu tautan.
-            </h1>
-            <p className="text-base text-on-surface-muted leading-relaxed max-w-lg">
-              {settings.description} Pesan langsung melalui checkout toko atau terhubung instan ke WhatsApp pemilik tanpa perantara.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-7 flex flex-col gap-5">
+          <div
+            onClick={() =>
+              document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
+            }
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' });
+              }
+            }}
+            aria-label={`Jelajahi katalog ${settings.storeName}`}
+            className="w-full rounded-2xl overflow-hidden border border-outline bg-surface shadow-[0_12px_30px_rgba(23,23,23,0.06)] cursor-pointer hover:shadow-[0_16px_38px_rgba(23,23,23,0.1)] transition-shadow"
+          >
+            <SafeImage
+              src={settings.bannerUrl || BIZPRINT_IMAGES.heroStudio}
+              alt={`Banner ${settings.storeName}`}
+              className="w-full h-auto max-h-[520px] object-contain mx-auto block"
+              fallbackLabel={settings.storeName}
+              priority
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-primary tracking-wide">
+                Toko Resmi {settings.storeName} · {settings.tagline}
+              </p>
+              <h1 className="text-lg lg:text-xl font-bold tracking-tight text-on-surface mt-0.5">
+                {settings.description}
+              </h1>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() =>
                   document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
                 }
-                className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] py-2.5 rounded-lg bg-brand-orange text-on-brand-orange text-sm font-semibold hover:bg-brand-orange-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 min-h-[42px] py-2 rounded-lg bg-brand-orange text-on-brand-orange text-sm font-semibold hover:bg-brand-orange-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Grid className="w-4 h-4" aria-hidden="true" />
                 <span>Jelajahi Katalog</span>
@@ -268,23 +279,11 @@ export function PublicStorePage({
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] py-2.5 rounded-lg bg-surface text-on-surface border border-outline-strong text-sm font-semibold hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 px-5 min-h-[42px] py-2 rounded-lg bg-surface text-on-surface border border-outline-strong text-sm font-semibold hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
               >
                 <MessageCircle className="w-4 h-4 text-success" aria-hidden="true" />
                 <span>Hubungi WhatsApp</span>
               </a>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 flex flex-col min-w-0">
-            <div className="relative rounded-xl overflow-hidden border border-outline bg-surface flex-1 aspect-[16/9] lg:aspect-auto lg:min-h-[360px]">
-              <SafeImage
-                src={settings.bannerUrl || BIZPRINT_IMAGES.heroStudio}
-                alt={`Studio ${settings.storeName}`}
-                className="w-full h-full object-cover"
-                fallbackLabel={settings.storeName}
-                priority
-              />
             </div>
           </div>
         </div>
@@ -677,29 +676,42 @@ export function PublicStorePage({
 
       {/* Storefront Footer */}
       <footer className="bg-ink text-on-ink">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-outline-strong">
-          <div>
-            <p className="font-semibold text-on-ink">
-              {settings.storeName} — {settings.tagline}
-            </p>
-            <p className="text-xs text-outline-strong mt-1">{settings.address}</p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-5 text-sm text-outline-strong">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <p className="font-semibold text-on-ink">
+                {settings.storeName} — {settings.tagline}
+              </p>
+              <p className="text-xs text-outline-strong mt-1">{settings.address}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+              <span>{settings.businessHours}</span>
+              <button
+                type="button"
+                onClick={() => onNavigate({ page: 'status' })}
+                className="hover:text-on-ink transition-colors cursor-pointer"
+              >
+                Lacak Pesanan
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate({ page: 'contact' })}
+                className="hover:text-on-ink transition-colors cursor-pointer"
+              >
+                Kontak Resmi
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate({ page: 'about' })}
+                className="hover:text-on-ink transition-colors cursor-pointer"
+              >
+                Tentang &amp; Bantuan
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
-            <span>{settings.businessHours}</span>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'status' })}
-              className="hover:text-on-ink transition-colors cursor-pointer"
-            >
-              Lacak Pesanan
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate({ page: 'contact' })}
-              className="hover:text-on-ink transition-colors cursor-pointer"
-            >
-              Kontak Resmi
-            </button>
+          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-outline-strong">
+            <span>BizPrint Powered Microdata2r · V1.0</span>
+            <span>Copyright 2026 · digitalserviceprint.io@gmail.com</span>
           </div>
         </div>
       </footer>

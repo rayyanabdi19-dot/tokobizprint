@@ -323,11 +323,11 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
     setProcessingBanner(true);
     try {
       const result = await resizeAndCompressImage(file, {
-        maxWidth: 1280,
-        maxHeight: 720,
+        maxWidth: 1600,
+        maxHeight: 900,
         maxBytes: 280_000,
-        mode: 'cover',
-        initialQuality: 0.82,
+        mode: 'contain',
+        initialQuality: 0.84,
       });
       setForm((prev) => ({ ...prev, bannerUrl: result.dataUrl }));
       setBannerInfo(
@@ -574,7 +574,7 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
               <div>
                 <p className="text-xs font-semibold text-on-surface">Banner Beranda</p>
                 <p className="text-[11px] text-on-surface-muted mt-0.5">
-                  Otomatis menyesuaikan rasio 16:9 &amp; dikompres ringan (maks. 1280×720 px).
+                  Otomatis menyesuaikan rasio asli tanpa terpotong &amp; dikompres ringan (maks. 1600×900 px).
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -613,16 +613,16 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
               </div>
             </div>
 
-            <div className="aspect-[16/9] max-h-48 w-full rounded-lg overflow-hidden border border-outline bg-surface relative">
+            <div className="w-full rounded-lg overflow-hidden border border-outline bg-surface flex items-center justify-center min-h-[120px] relative">
               {form.bannerUrl && isSafeDisplayImageUrl(form.bannerUrl) ? (
                 <SafeImage
                   src={form.bannerUrl}
                   alt="Pratinjau banner beranda"
-                  className="w-full h-full object-cover"
+                  className="w-full h-auto max-h-64 object-contain block"
                   fallbackLabel={form.storeName}
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-on-surface-muted gap-1.5">
+                <div className="w-full py-10 flex flex-col items-center justify-center text-on-surface-muted gap-1.5">
                   <ImageIcon className="w-6 h-6 opacity-60" aria-hidden="true" />
                   <span className="text-xs">Belum ada gambar banner</span>
                 </div>

@@ -138,6 +138,7 @@ export type AppRoute =
   | { page: 'checkout' }
   | { page: 'status'; orderCode?: string }
   | { page: 'contact' }
+  | { page: 'about' }
   | { page: 'admin-login' }
   | { page: 'admin'; tab: AdminTab };
 

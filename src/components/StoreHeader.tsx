@@ -2,6 +2,7 @@ import { Grid, Home, Layers, MessageCircle, PackageSearch, Play, Search, Shoppin
 import { isSafeDisplayImageUrl } from '../lib/imageUtils';
 import type { AppRoute, StoreSettings } from '../types';
 import { LiquidNotchDock, type LiquidDockItem } from './LiquidNotchDock';
+import { PWAInstallButton } from './PWAInstallWidgets';
 
 interface StoreHeaderProps {
   settings: StoreSettings;
@@ -10,7 +11,6 @@ interface StoreHeaderProps {
   isAuthenticatedAdmin: boolean;
   onNavigate: (route: AppRoute) => void;
   onOpenSocialPromo: () => void;
-  dockAboveAd?: boolean;
 }
 
 export function StoreHeader({
@@ -20,13 +20,13 @@ export function StoreHeader({
   isAuthenticatedAdmin,
   onNavigate,
   onOpenSocialPromo,
-  dockAboveAd = true,
 }: StoreHeaderProps) {
   const isStore = route.page === 'store';
   const isProduct = route.page === 'product';
   const isCheckout = route.page === 'checkout';
   const isStatus = route.page === 'status';
   const isContact = route.page === 'contact';
+  const isAbout = route.page === 'about';
 
   const scrollToCatalog = (focusSearch = false) => {
     onNavigate({ page: 'store' });
@@ -47,7 +47,7 @@ export function StoreHeader({
     ? 'checkout'
     : isStatus
     ? 'status'
-    : isContact
+    : isContact || isAbout
     ? 'contact'
     : isProduct
     ? 'catalog'
@@ -186,10 +186,24 @@ export function StoreHeader({
             >
               Kontak
             </button>
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'about' })}
+              className={`text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                isAbout
+                  ? 'text-on-surface underline underline-offset-8 decoration-brand-orange decoration-2'
+                  : 'text-on-surface-muted hover:text-on-surface'
+              }`}
+            >
+              Tentang &amp; Bantuan
+            </button>
           </nav>
 
-          {/* Zone 3: Social Promo Pill + Mobile search + Cart (desktop) + Admin action */}
+          {/* Zone 3: Install (desktop) + Social Promo Pill + Mobile search + Cart (desktop) + Admin action */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="hidden lg:inline-flex">
+              <PWAInstallButton variant="pill" />
+            </div>
             <button
               type="button"
               onClick={onOpenSocialPromo}
@@ -235,11 +249,11 @@ export function StoreHeader({
         </div>
       </header>
 
-      {/* Mobile Interactive Liquid Notch Dock (< md) — positioned cleanly above the 56px bottom AdBanner */}
+      {/* Mobile Interactive Liquid Notch Dock (< md) */}
       <LiquidNotchDock
         className="md:hidden"
         theme="light"
-        bottomClassName={dockAboveAd ? 'dock-above-ad' : 'bottom-0 pb-dock-safe'}
+        bottomClassName="bottom-0 pb-dock-safe"
         ariaLabel="Navigasi Mobile"
         items={dockItems}
         activeId={activeDockId}

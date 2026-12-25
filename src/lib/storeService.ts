@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import {
   DEFAULT_STORE_SETTINGS,
+  OLD_HERO_BANNER_PATH,
   SAMPLE_SEED_CATEGORIES,
   SAMPLE_SEED_PRODUCTS,
   generateRentalCode,
@@ -62,7 +63,12 @@ function mapStoreSettings(raw?: Record<string, unknown>): StoreSettings {
     description: String(raw.description ?? DEFAULT_STORE_SETTINGS.description),
     themeColor: String(raw.themeColor || DEFAULT_STORE_SETTINGS.themeColor),
     logoUrl: String(raw.logoUrl ?? ''),
-    bannerUrl: String(raw.bannerUrl ?? DEFAULT_STORE_SETTINGS.bannerUrl),
+    bannerUrl: (() => {
+      const rawBanner = String(raw.bannerUrl ?? '').trim();
+      return !rawBanner || rawBanner === OLD_HERO_BANNER_PATH
+        ? DEFAULT_STORE_SETTINGS.bannerUrl
+        : rawBanner;
+    })(),
     whatsapp: String(raw.whatsapp ?? DEFAULT_STORE_SETTINGS.whatsapp),
     email: String(raw.email ?? DEFAULT_STORE_SETTINGS.email),
     instagram: String(raw.instagram ?? DEFAULT_STORE_SETTINGS.instagram),
