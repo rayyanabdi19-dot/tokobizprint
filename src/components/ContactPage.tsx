@@ -93,7 +93,7 @@ export function ContactPage({ settings, onNavigate, onOpenSocialPromo }: Contact
           </a>
 
           <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-surface-muted md:bg-surface border border-outline">
-            <span className="w-10 h-10 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 flex items-center justify-center shrink-0">
               <Clock className="w-5 h-5" aria-hidden="true" />
             </span>
             <div className="flex-1 min-w-0">
@@ -103,7 +103,7 @@ export function ContactPage({ settings, onNavigate, onOpenSocialPromo }: Contact
           </div>
 
           <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-surface-muted md:bg-surface border border-outline">
-            <span className="w-10 h-10 rounded-full bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-full bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center shrink-0">
               <MapPin className="w-5 h-5" aria-hidden="true" />
             </span>
             <div className="flex-1 min-w-0">
@@ -181,7 +181,7 @@ export function ContactPage({ settings, onNavigate, onOpenSocialPromo }: Contact
             onClick={() => onNavigate({ page: 'about' })}
             className="w-full text-left flex items-center gap-3.5 p-4 rounded-2xl bg-surface-muted md:bg-surface border border-outline hover:border-outline-strong transition-colors active:scale-[0.99] cursor-pointer"
           >
-            <span className="w-10 h-10 rounded-full bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-full bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 flex items-center justify-center shrink-0">
               <HelpCircle className="w-5 h-5" aria-hidden="true" />
             </span>
             <div className="flex-1 min-w-0">

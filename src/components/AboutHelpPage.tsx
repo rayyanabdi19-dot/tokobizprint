@@ -119,7 +119,7 @@ export function AboutHelpPage({ settings, onNavigate }: AboutHelpPageProps) {
               </div>
             </div>
             <div className="rounded-xl bg-surface-muted border border-outline p-3.5 flex items-start gap-2.5">
-              <Smartphone className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <Smartphone className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <p className="font-semibold text-on-surface">Mode Aplikasi HP</p>
                 <p className="text-on-surface-muted mt-0.5">Bisa di-install (Android &amp; iOS)</p>

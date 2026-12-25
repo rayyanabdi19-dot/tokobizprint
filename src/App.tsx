@@ -57,6 +57,7 @@ import {
   type SocialUnlockState,
 } from './components/SocialPromoWidgets';
 import { StoreHeader } from './components/StoreHeader';
+import { useTheme } from './hooks/useTheme';
 
 const CART_STORAGE_KEY = 'bizprint_cart_v1';
 const PUBLIC_CACHE_KEY = 'bizprint_public_cache_v1';
@@ -218,6 +219,7 @@ function BizPrintApp() {
   // Single Overlay Rule state + Social Unlock persistence
   const [activeOverlay, setActiveOverlay] = useState<'none' | 'social_promo' | 'cs_chat'>('none');
   const [unlockState, setUnlockState] = useState<SocialUnlockState>(loadSocialUnlockState);
+  const { isDark, toggleTheme } = useTheme();
 
   const handleMarkTiktok = useCallback(() => {
     setUnlockState((prev) => {
@@ -627,6 +629,8 @@ function BizPrintApp() {
         route={route}
         cartCount={cartCount}
         isAuthenticatedAdmin={isAuthorizedAdmin}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
         onNavigate={navigate}
         onOpenSocialPromo={() => setActiveOverlay('social_promo')}
       />

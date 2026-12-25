@@ -140,7 +140,7 @@ export function ProductDetailPage({
             type="button"
             aria-label="Kembali ke katalog"
             onClick={() => onNavigate({ page: 'store' })}
-            className="lg:hidden absolute top-3.5 left-3.5 w-10 h-10 rounded-full bg-white/85 backdrop-blur-md text-ink flex items-center justify-center shadow-sm active:scale-95 transition-transform cursor-pointer"
+            className="lg:hidden absolute top-3.5 left-3.5 w-10 h-10 rounded-full bg-surface/85 backdrop-blur-md text-on-surface border border-outline/60 flex items-center justify-center shadow-sm active:scale-95 transition-transform cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -149,7 +149,7 @@ export function ProductDetailPage({
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Tanya via WhatsApp"
-            className="lg:hidden absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-white/85 backdrop-blur-md text-success flex items-center justify-center shadow-sm active:scale-95 transition-transform"
+            className="lg:hidden absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-surface/85 backdrop-blur-md text-success border border-outline/60 flex items-center justify-center shadow-sm active:scale-95 transition-transform"
           >
             <MessageCircle className="w-5 h-5" aria-hidden="true" />
           </a>

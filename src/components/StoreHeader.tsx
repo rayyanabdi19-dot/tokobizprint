@@ -1,4 +1,4 @@
-import { Grid, Home, Layers, MessageCircle, PackageSearch, Play, Search, ShoppingCart, Shield } from 'lucide-react';
+import { Grid, Home, Layers, MessageCircle, Moon, PackageSearch, Play, Search, ShoppingCart, Shield, Sun } from 'lucide-react';
 import { isSafeDisplayImageUrl } from '../lib/imageUtils';
 import type { AppRoute, StoreSettings } from '../types';
 import { LiquidNotchDock, type LiquidDockItem } from './LiquidNotchDock';
@@ -9,6 +9,8 @@ interface StoreHeaderProps {
   route: AppRoute;
   cartCount: number;
   isAuthenticatedAdmin: boolean;
+  isDark: boolean;
+  onToggleTheme: () => void;
   onNavigate: (route: AppRoute) => void;
   onOpenSocialPromo: () => void;
 }
@@ -18,6 +20,8 @@ export function StoreHeader({
   route,
   cartCount,
   isAuthenticatedAdmin,
+  isDark,
+  onToggleTheme,
   onNavigate,
   onOpenSocialPromo,
 }: StoreHeaderProps) {
@@ -131,10 +135,10 @@ export function StoreHeader({
               </span>
             )}
             <span className="flex flex-col leading-tight min-w-0">
-              <span className="text-sm sm:text-base font-bold tracking-tight text-on-surface whitespace-nowrap truncate max-w-[120px] sm:max-w-none">
+              <span className="text-sm sm:text-base font-bold tracking-tight text-on-surface whitespace-nowrap truncate max-w-[92px] sm:max-w-none">
                 {settings.storeName}
               </span>
-              <span className="md:hidden text-[10px] font-medium text-on-surface-muted truncate max-w-[120px]">
+              <span className="md:hidden text-[10px] font-medium text-on-surface-muted truncate max-w-[92px]">
                 {settings.tagline}
               </span>
             </span>
@@ -199,11 +203,25 @@ export function StoreHeader({
             </button>
           </nav>
 
-          {/* Zone 3: Install (desktop) + Social Promo Pill + Mobile search + Cart (desktop) + Admin action */}
+          {/* Zone 3: Install (desktop) + Theme Toggle + Social Promo Pill + Mobile search + Cart (desktop) + Admin action */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div className="hidden lg:inline-flex">
               <PWAInstallButton variant="pill" />
             </div>
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+              title={isDark ? 'Mode Terang' : 'Mode Gelap'}
+              aria-pressed={isDark}
+              className="inline-flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full md:rounded-lg bg-secondary border border-outline text-on-surface hover:bg-outline/60 active:scale-95 transition-all cursor-pointer shrink-0"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
             <button
               type="button"
               onClick={onOpenSocialPromo}
@@ -252,7 +270,7 @@ export function StoreHeader({
       {/* Mobile Interactive Liquid Notch Dock (< md) */}
       <LiquidNotchDock
         className="md:hidden"
-        theme="light"
+        theme={isDark ? 'dark' : 'light'}
         bottomClassName="bottom-0 pb-dock-safe"
         ariaLabel="Navigasi Mobile"
         items={dockItems}

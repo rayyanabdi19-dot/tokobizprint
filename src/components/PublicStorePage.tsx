@@ -159,7 +159,7 @@ export function PublicStorePage({
                 label: 'Digital',
                 active: typeFilter === 'digital' && categoryFilter === 'all',
                 icon: FileDown,
-                tint: 'bg-sky-50 text-sky-700',
+                tint: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
                 onClick: () => {
                   setTypeFilter('digital');
                   setCategoryFilter('all');
@@ -170,7 +170,7 @@ export function PublicStorePage({
                 label: 'Jasa',
                 active: typeFilter === 'service' && categoryFilter === 'all',
                 icon: Briefcase,
-                tint: 'bg-emerald-50 text-emerald-700',
+                tint: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
                 onClick: () => {
                   setTypeFilter('service');
                   setCategoryFilter('all');
@@ -184,7 +184,7 @@ export function PublicStorePage({
                   active: categoryFilter === cat.id,
                   icon: isRentalCat ? Shirt : Tag,
                   tint: isRentalCat
-                    ? 'bg-amber-50 text-amber-700'
+                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
                     : 'bg-secondary text-on-surface',
                   onClick: () => {
                     setTypeFilter('all');
