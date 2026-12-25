@@ -26,6 +26,7 @@ import {
   saveProduct,
 } from '../lib/storeService';
 import type { Category, Product, ProductType } from '../types';
+import { ProductImagePicker } from './ProductImagePicker';
 import { SafeImage } from './SafeImage';
 
 interface AdminProductsTabProps {
@@ -483,32 +484,13 @@ export function AdminProductsTab({
                     className="px-3.5 py-2.5 rounded-lg border border-outline-strong text-sm focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
                   />
                 </label>
-                <div className="md:col-span-2 flex flex-col gap-2">
-                  <span className="text-xs font-medium text-on-surface">Foto Produk</span>
-                  <div className="flex flex-wrap gap-2">
-                    {IMAGE_PRESETS.map((preset) => (
-                      <button
-                        key={preset.url}
-                        type="button"
-                        onClick={() => setPImageUrl(preset.url)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                          pImageUrl === preset.url
-                            ? 'border-brand-orange bg-primary-container text-on-primary-container'
-                            : 'border-outline bg-surface text-on-surface-muted hover:text-on-surface'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    type="text"
-                    value={pImageUrl}
-                    onChange={(e) => setPImageUrl(e.target.value)}
-                    placeholder="URL gambar produk"
-                    className="px-3.5 py-2 rounded-lg border border-outline-strong text-xs font-mono"
-                  />
-                </div>
+                <ProductImagePicker
+                  label="Foto Produk"
+                  value={pImageUrl}
+                  onChange={setPImageUrl}
+                  presets={IMAGE_PRESETS}
+                  fallbackLabel={pName || 'Produk'}
+                />
                 <div className="md:col-span-2 flex items-center justify-between pt-2 border-t border-outline">
                   <label className="inline-flex items-center gap-2 text-sm text-on-surface cursor-pointer">
                     <input

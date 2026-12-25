@@ -1,11 +1,15 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   CheckCircle2,
+  History,
   Image as ImageIcon,
   Layers,
   Loader2,
   Lock,
+  Plus,
   RotateCcw,
   Save,
   Search,
@@ -25,9 +29,22 @@ import {
   isSafeDisplayImageUrl,
   resizeAndCompressImage,
 } from '../lib/imageUtils';
-import { isSafeHttpUrl, saveStoreSettings, updateAdminProfile } from '../lib/storeService';
-import type { AdminUser, CustomerSummary, Order, StoreSettings } from '../types';
+import {
+  MAX_HERO_BANNERS,
+  isSafeHttpUrl,
+  saveHeroBanners,
+  saveStoreSettings,
+  updateAdminProfile,
+} from '../lib/storeService';
+import type {
+  AdminUser,
+  CustomerSummary,
+  HeroBannerSlide,
+  Order,
+  StoreSettings,
+} from '../types';
 import { AdminBackupPanel } from './AdminBackupPanel';
+import { CustomerHistoryModal } from './CustomerHistoryModal';
 import { SafeImage } from './SafeImage';
 
 // ---------- Customers Tab ----------
@@ -37,11 +54,17 @@ interface AdminCustomersTabProps {
 
 export function AdminCustomersTab({ orders }: AdminCustomersTabProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCustomerKey, setSelectedCustomerKey] = useState<string | null>(null);
 
-  const customers = useMemo<CustomerSummary[]>(() => {
+  const { customers, ordersByCustomer } = useMemo(() => {
     const map = new Map<string, CustomerSummary>();
+    const grouped = new Map<string, Order[]>();
     for (const order of orders) {
       const key = order.customerPhone.replace(/[^\d]/g, '') || order.customerName.toLowerCase();
+      const bucket = grouped.get(key);
+      if (bucket) bucket.push(order);
+      else grouped.set(key, [order]);
+
       const existing = map.get(key);
       if (!existing) {
         map.set(key, {
@@ -67,10 +90,21 @@ export function AdminCustomersTab({ orders }: AdminCustomersTabProps) {
         }
       }
     }
-    return Array.from(map.values()).sort(
+    const list = Array.from(map.values()).sort(
       (a, b) => (b.lastOrderAt?.getTime() || 0) - (a.lastOrderAt?.getTime() || 0)
     );
+    return { customers: list, ordersByCustomer: grouped };
   }, [orders]);
+
+  const selectedCustomer = useMemo(
+    () => (selectedCustomerKey ? customers.find((c) => c.key === selectedCustomerKey) || null : null),
+    [customers, selectedCustomerKey]
+  );
+
+  const selectedCustomerOrders = useMemo(
+    () => (selectedCustomerKey ? ordersByCustomer.get(selectedCustomerKey) || [] : []),
+    [ordersByCustomer, selectedCustomerKey]
+  );
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -144,9 +178,19 @@ export function AdminCustomersTab({ orders }: AdminCustomersTabProps) {
                 </div>
               </div>
               <p className="text-xs text-on-surface-muted break-words">{customer.address}</p>
-              <p className="text-[11px] font-mono text-on-surface-muted pt-2 border-t border-outline">
-                Terakhir: {formatDateId(customer.lastOrderAt)}
-              </p>
+              <div className="pt-2.5 border-t border-outline flex items-center justify-between gap-2">
+                <p className="text-[11px] font-mono text-on-surface-muted truncate">
+                  Terakhir: {formatDateId(customer.lastOrderAt)}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomerKey(customer.key)}
+                  className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-lg bg-secondary border border-outline-strong text-xs font-semibold text-on-surface hover:bg-outline/60 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <History className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                  <span>Lihat Riwayat</span>
+                </button>
+              </div>
             </article>
           ))
         )}
@@ -169,14 +213,17 @@ export function AdminCustomersTab({ orders }: AdminCustomersTabProps) {
                 Total Pesanan
               </th>
               <th scope="col" className="px-4 py-3 text-xs font-medium text-on-surface-muted text-right">
-                Terdaftar
+                Terakhir Order
+              </th>
+              <th scope="col" className="px-4 py-3 text-xs font-medium text-on-surface-muted text-right">
+                Aksi
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-6 py-12 text-center">
+                <td colSpan={6} className="px-6 py-12 text-center">
                   <div className="max-w-md mx-auto flex flex-col items-center gap-2.5">
                     <span className="w-12 h-12 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
                       <Users className="w-6 h-6" aria-hidden="true" />
@@ -220,12 +267,28 @@ export function AdminCustomersTab({ orders }: AdminCustomersTabProps) {
                   <td className="px-4 py-3 font-mono text-xs text-on-surface-muted text-right whitespace-nowrap">
                     {formatDateId(customer.lastOrderAt)}
                   </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCustomerKey(customer.key)}
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-lg bg-secondary border border-outline-strong text-xs font-semibold text-on-surface hover:bg-outline/60 transition-colors cursor-pointer"
+                    >
+                      <History className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                      <span>Lihat Riwayat</span>
+                    </button>
+                  </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </section>
+
+      <CustomerHistoryModal
+        customer={selectedCustomer}
+        orders={selectedCustomerOrders}
+        onClose={() => setSelectedCustomerKey(null)}
+      />
     </div>
   );
 }
@@ -233,11 +296,17 @@ export function AdminCustomersTab({ orders }: AdminCustomersTabProps) {
 // ---------- Store Settings Tab ----------
 interface AdminSettingsTabProps {
   settings: StoreSettings;
-  onSaved: (next: StoreSettings) => void;
+  heroBanners: HeroBannerSlide[];
+  onSaved: (next: StoreSettings, nextBanners?: HeroBannerSlide[]) => void;
   onRestored: () => Promise<void>;
 }
 
-export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSettingsTabProps) {
+export function AdminSettingsTab({
+  settings,
+  heroBanners,
+  onSaved,
+  onRestored,
+}: AdminSettingsTabProps) {
   const [form, setForm] = useState<Omit<StoreSettings, 'updatedAt'>>({
     storeName: settings.storeName,
     tagline: settings.tagline,
@@ -267,6 +336,22 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
   const [bannerError, setBannerError] = useState('');
   const logoInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const [bannerDrafts, setBannerDrafts] = useState<Array<{ key: string; imageUrl: string; altText: string }>>(() => {
+    if (heroBanners.length > 0) {
+      return heroBanners.slice(0, MAX_HERO_BANNERS).map((b, idx) => ({
+        key: b.id || `slot-${idx + 1}`,
+        imageUrl: b.imageUrl,
+        altText: b.altText || '',
+      }));
+    }
+    return [
+      {
+        key: 'slot-1',
+        imageUrl: settings.bannerUrl || BIZPRINT_IMAGES.heroStudio,
+        altText: `Banner ${settings.storeName}`,
+      },
+    ];
+  });
 
   useEffect(() => {
     setForm({
@@ -288,6 +373,18 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
       paymentGatewayUrl: settings.paymentGatewayUrl || '',
     });
   }, [settings]);
+
+  useEffect(() => {
+    if (heroBanners.length > 0) {
+      setBannerDrafts(
+        heroBanners.slice(0, MAX_HERO_BANNERS).map((b, idx) => ({
+          key: b.id || `slot-${idx + 1}`,
+          imageUrl: b.imageUrl,
+          altText: b.altText || '',
+        }))
+      );
+    }
+  }, [heroBanners]);
 
   const handleLogoUpload = async (file?: File | null) => {
     if (!file) return;
@@ -315,23 +412,54 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
     }
   };
 
-  const handleBannerUpload = async (file?: File | null) => {
-    if (!file) return;
+  const handleBannerUpload = async (fileList?: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
     setBannerError('');
     setBannerInfo('');
     setSavedNotice(false);
+
+    const remaining = MAX_HERO_BANNERS - bannerDrafts.length;
+    if (remaining <= 0) {
+      setBannerError(`Maksimal ${MAX_HERO_BANNERS} gambar banner. Hapus salah satu slide terlebih dahulu.`);
+      if (bannerInputRef.current) bannerInputRef.current.value = '';
+      return;
+    }
+
+    const filesToProcess = Array.from(fileList).slice(0, remaining);
     setProcessingBanner(true);
     try {
-      const result = await resizeAndCompressImage(file, {
-        maxWidth: 1600,
-        maxHeight: 900,
-        maxBytes: 280_000,
-        mode: 'contain',
-        initialQuality: 0.84,
-      });
-      setForm((prev) => ({ ...prev, bannerUrl: result.dataUrl }));
+      const added: Array<{ key: string; imageUrl: string; altText: string }> = [];
+      let totalOrig = 0;
+      let totalComp = 0;
+
+      for (let i = 0; i < filesToProcess.length; i++) {
+        const file = filesToProcess[i];
+        const result = await resizeAndCompressImage(file, {
+          maxWidth: 1600,
+          maxHeight: 900,
+          maxBytes: 240_000,
+          mode: 'contain',
+          initialQuality: 0.84,
+        });
+        if (result.dataUrl.length > 430_000) {
+          throw new Error(`Gambar "${file.name}" terlalu besar setelah kompresi. Coba pilih file lain.`);
+        }
+        totalOrig += result.originalBytes;
+        totalComp += result.compressedBytes;
+        added.push({
+          key: `banner-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          imageUrl: result.dataUrl,
+          altText: '',
+        });
+      }
+
+      setBannerDrafts((prev) => [...prev, ...added].slice(0, MAX_HERO_BANNERS));
+      const truncatedNote =
+        fileList.length > remaining ? ` (dibatasi ${remaining} slot tersisa)` : '';
       setBannerInfo(
-        `Otomatis disesuaikan: ${formatImageBytes(result.originalBytes)} → ${formatImageBytes(result.compressedBytes)} (${result.width}×${result.height} px)`
+        `${added.length} banner ditambahkan${truncatedNote}: ${formatImageBytes(
+          totalOrig
+        )} → ${formatImageBytes(totalComp)}`
       );
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Gagal memproses gambar banner.');
@@ -339,6 +467,23 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
       setProcessingBanner(false);
       if (bannerInputRef.current) bannerInputRef.current.value = '';
     }
+  };
+
+  const moveBannerSlide = (index: number, direction: -1 | 1) => {
+    setBannerDrafts((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const [item] = next.splice(index, 1);
+      next.splice(target, 0, item);
+      return next;
+    });
+    setSavedNotice(false);
+  };
+
+  const removeBannerSlide = (index: number) => {
+    setBannerDrafts((prev) => prev.filter((_, i) => i !== index));
+    setSavedNotice(false);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -351,19 +496,52 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
       setSaving(false);
       return;
     }
-    if (form.bannerUrl.trim() && !isSafeDisplayImageUrl(form.bannerUrl)) {
-      setSaveError('URL atau format banner tidak valid. Gunakan upload JPG/PNG/WebP atau tautan https://');
-      setSaving(false);
-      return;
+    const validBannerDrafts = bannerDrafts
+      .map((b) => ({ ...b, imageUrl: b.imageUrl.trim() }))
+      .filter((b) => Boolean(b.imageUrl));
+    for (let i = 0; i < validBannerDrafts.length; i++) {
+      if (!isSafeDisplayImageUrl(validBannerDrafts[i].imageUrl)) {
+        setSaveError(
+          `Format gambar pada Banner Slide ${i + 1} tidak valid. Gunakan upload JPG/PNG/WebP atau tautan https://`
+        );
+        setSaving(false);
+        return;
+      }
     }
     if (form.paymentGatewayUrl.trim() && !isSafeHttpUrl(form.paymentGatewayUrl)) {
       setSaveError('Link Payment Gateway harus diawali https:// atau http://');
       setSaving(false);
       return;
     }
+
+    const primaryBannerUrl =
+      validBannerDrafts[0]?.imageUrl || form.bannerUrl.trim() || BIZPRINT_IMAGES.heroStudio;
+    const nextSettingsForm = {
+      ...form,
+      bannerUrl: primaryBannerUrl,
+    };
+
     try {
-      await saveStoreSettings(form);
-      onSaved({ ...form, paymentGatewayUrl: form.paymentGatewayUrl.trim(), updatedAt: new Date() });
+      const [, savedBanners] = await Promise.all([
+        saveStoreSettings(nextSettingsForm),
+        saveHeroBanners(
+          validBannerDrafts.length > 0
+            ? validBannerDrafts.map((b) => ({
+                imageUrl: b.imageUrl,
+                altText: b.altText,
+                active: true,
+              }))
+            : [{ imageUrl: BIZPRINT_IMAGES.heroStudio, altText: `Banner ${form.storeName}`, active: true }]
+        ),
+      ]);
+      onSaved(
+        {
+          ...nextSettingsForm,
+          paymentGatewayUrl: form.paymentGatewayUrl.trim(),
+          updatedAt: new Date(),
+        },
+        savedBanners
+      );
       setSavedNotice(true);
     } catch {
       setSaveError('Gagal menyimpan pengaturan toko. Periksa koneksi Anda lalu coba kembali.');
@@ -568,42 +746,61 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
             </label>
           </div>
 
-          {/* Banner Upload & Preview */}
+          {/* Multi-Slide Hero Banner Carousel Upload (up to 5 images) */}
           <div className="lg:col-span-7 rounded-xl border border-outline bg-surface-muted p-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-semibold text-on-surface">Banner Beranda</p>
+                <p className="text-xs font-semibold text-on-surface flex items-center gap-2">
+                  <span>Carousel Banner Beranda</span>
+                  <span className="font-mono text-[11px] font-bold text-primary">
+                    {bannerDrafts.length}/{MAX_HERO_BANNERS}
+                  </span>
+                </p>
                 <p className="text-[11px] text-on-surface-muted mt-0.5">
-                  Otomatis menyesuaikan rasio asli tanpa terpotong &amp; dikompres ringan (maks. 1600×900 px).
+                  Upload hingga 5 gambar dari galeri (rasio asli utuh tanpa terpotong, transisi slide otomatis).
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   ref={bannerInputRef}
                   type="file"
+                  multiple
                   accept="image/png,image/jpeg,image/webp,image/gif"
-                  onChange={(e) => void handleBannerUpload(e.target.files?.[0])}
+                  onChange={(e) => void handleBannerUpload(e.target.files)}
                   className="hidden"
                 />
                 <button
                   type="button"
-                  disabled={processingBanner}
+                  disabled={processingBanner || bannerDrafts.length >= MAX_HERO_BANNERS}
                   onClick={() => bannerInputRef.current?.click()}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[38px] rounded-lg bg-ink text-on-ink text-xs font-semibold hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[38px] rounded-lg bg-brand-orange text-on-brand-orange text-xs font-semibold hover:bg-brand-orange-hover disabled:opacity-50 cursor-pointer"
                 >
                   {processingBanner ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   ) : (
-                    <UploadCloud className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   )}
-                  <span>{processingBanner ? 'Memproses...' : 'Upload Banner'}</span>
+                  <span>
+                    {processingBanner
+                      ? 'Memproses...'
+                      : bannerDrafts.length >= MAX_HERO_BANNERS
+                      ? 'Penuh (5/5)'
+                      : 'Upload Gambar'}
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setBannerInfo('');
                     setBannerError('');
-                    setForm((prev) => ({ ...prev, bannerUrl: BIZPRINT_IMAGES.heroStudio }));
+                    setSavedNotice(false);
+                    setBannerDrafts([
+                      {
+                        key: `default-${Date.now()}`,
+                        imageUrl: BIZPRINT_IMAGES.heroStudio,
+                        altText: `Banner ${form.storeName}`,
+                      },
+                    ]);
                   }}
                   className="inline-flex items-center justify-center gap-1 px-3 min-h-[38px] rounded-lg border border-outline-strong bg-surface text-xs font-medium text-on-surface hover:bg-secondary cursor-pointer"
                 >
@@ -611,22 +808,6 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
                   <span>Default</span>
                 </button>
               </div>
-            </div>
-
-            <div className="w-full rounded-lg overflow-hidden border border-outline bg-surface flex items-center justify-center min-h-[120px] relative">
-              {form.bannerUrl && isSafeDisplayImageUrl(form.bannerUrl) ? (
-                <SafeImage
-                  src={form.bannerUrl}
-                  alt="Pratinjau banner beranda"
-                  className="w-full h-auto max-h-64 object-contain block"
-                  fallbackLabel={form.storeName}
-                />
-              ) : (
-                <div className="w-full py-10 flex flex-col items-center justify-center text-on-surface-muted gap-1.5">
-                  <ImageIcon className="w-6 h-6 opacity-60" aria-hidden="true" />
-                  <span className="text-xs">Belum ada gambar banner</span>
-                </div>
-              )}
             </div>
 
             {bannerInfo && (
@@ -640,26 +821,131 @@ export function AdminSettingsTab({ settings, onSaved, onRestored }: AdminSetting
               </p>
             )}
 
-            <label className="flex flex-col gap-1 pt-2 border-t border-outline">
-              <span className="text-[11px] font-medium text-on-surface-muted">
-                Atau tempel URL Banner (Opsional)
-              </span>
-              <input
-                type="text"
-                value={form.bannerUrl.startsWith('data:image/') ? '' : form.bannerUrl}
-                onChange={(e) => {
-                  setBannerInfo('');
-                  setBannerError('');
-                  setForm({ ...form, bannerUrl: e.target.value });
-                }}
-                placeholder={
-                  form.bannerUrl.startsWith('data:image/')
-                    ? 'Banner hasil upload aktif (klik Default untuk mengganti)'
-                    : 'https://... atau path gambar'
+            {bannerDrafts.length === 0 ? (
+              <div className="w-full py-10 rounded-lg border border-dashed border-outline-strong bg-surface flex flex-col items-center justify-center text-on-surface-muted gap-1.5">
+                <ImageIcon className="w-6 h-6 opacity-60" aria-hidden="true" />
+                <span className="text-xs">Belum ada gambar banner. Klik Upload Gambar untuk menambahkan hingga 5 slide.</span>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2.5">
+                {bannerDrafts.map((slide, idx) => {
+                  const isData = slide.imageUrl.startsWith('data:image/');
+                  return (
+                    <li
+                      key={slide.key}
+                      className="rounded-xl border border-outline bg-surface p-2.5 flex flex-col sm:flex-row sm:items-center gap-3"
+                    >
+                      <div className="w-full sm:w-32 aspect-[8/3] rounded-lg overflow-hidden border border-outline bg-secondary flex items-center justify-center shrink-0">
+                        {slide.imageUrl && isSafeDisplayImageUrl(slide.imageUrl) ? (
+                          <SafeImage
+                            src={slide.imageUrl}
+                            alt={slide.altText || `Slide banner ${idx + 1}`}
+                            className="w-full h-full object-contain block"
+                            fallbackLabel={`Slide ${idx + 1}`}
+                          />
+                        ) : (
+                          <ImageIcon className="w-4 h-4 text-on-surface-muted opacity-60" aria-hidden="true" />
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-on-surface">
+                            Slide {idx + 1}
+                            {idx === 0 && (
+                              <span className="text-[11px] font-normal text-primary ml-1.5">
+                                (Utama)
+                              </span>
+                            )}
+                          </span>
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              aria-label={`Geser slide ${idx + 1} ke atas`}
+                              onClick={() => moveBannerSlide(idx, -1)}
+                              className="p-1.5 rounded-lg border border-outline bg-surface text-on-surface hover:bg-secondary disabled:opacity-35 cursor-pointer"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === bannerDrafts.length - 1}
+                              aria-label={`Geser slide ${idx + 1} ke bawah`}
+                              onClick={() => moveBannerSlide(idx, 1)}
+                              className="p-1.5 rounded-lg border border-outline bg-surface text-on-surface hover:bg-secondary disabled:opacity-35 cursor-pointer"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Hapus slide ${idx + 1}`}
+                              onClick={() => removeBannerSlide(idx)}
+                              className="p-1.5 rounded-lg border border-outline bg-surface text-error hover:bg-error-container cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={isData ? '' : slide.imageUrl}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setBannerDrafts((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, imageUrl: val } : item))
+                            );
+                            setSavedNotice(false);
+                          }}
+                          placeholder={
+                            isData
+                              ? 'Gambar hasil upload galeri aktif (ketik URL https://... untuk mengganti)'
+                              : 'Tempel URL gambar (https://... atau /assets/...)'
+                          }
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-surface-muted border border-outline-strong text-[11px] font-mono text-on-surface focus:border-ink focus:outline-none"
+                        />
+
+                        <input
+                          type="text"
+                          maxLength={120}
+                          value={slide.altText}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setBannerDrafts((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, altText: val } : item))
+                            );
+                            setSavedNotice(false);
+                          }}
+                          placeholder="Keterangan singkat banner (opsional)"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-surface-muted border border-outline text-[11px] text-on-surface focus:border-ink focus:outline-none"
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {bannerDrafts.length < MAX_HERO_BANNERS && (
+              <button
+                type="button"
+                onClick={() =>
+                  setBannerDrafts((prev) => [
+                    ...prev,
+                    {
+                      key: `url-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                      imageUrl: '',
+                      altText: '',
+                    },
+                  ])
                 }
-                className="px-3 py-2 rounded-lg bg-surface border border-outline-strong text-base sm:text-xs font-mono focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
-              />
-            </label>
+                className="inline-flex w-fit items-center gap-1.5 text-[11px] font-semibold text-primary hover:underline cursor-pointer pt-1"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Tambah slide lewat URL gambar</span>
+              </button>
+            )}
           </div>
         </div>
 

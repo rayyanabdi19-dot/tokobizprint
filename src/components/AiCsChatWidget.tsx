@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   RotateCcw,
   Send,
+  ShieldCheck,
   ShoppingBag,
   X,
 } from 'lucide-react';
@@ -38,6 +39,8 @@ interface ResolvedDraft {
   customerAddress: string;
   estimatedShipping: number;
   notes: string;
+  needsAddress: boolean;
+  stockNotice?: string;
   signature: string;
 }
 
@@ -70,15 +73,30 @@ interface AiCsChatWidgetProps {
 
 const STARTER_PROMPTS = [
   'Cek harga & stok produk',
-  'Berapa estimasi ongkir ke kotaku?',
+  'Info sewa baju',
+  'Berapa estimasi ongkir?',
   'Saya mau pesan sekarang',
 ];
+
+function renderSafeMessageText(text: string) {
+  const parts = text.split(/(\*\*[^*\n]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
 
 function buildInitialMessage(storeName: string): ChatMessage {
   return {
     id: 'welcome',
     role: 'model',
-    text: `Halo! Saya admin CS ${storeName}. Bisa bantu cek harga, stok, info sewa baju, estimasi ongkir, sampai catat pesanan 24 jam. Mau cari apa hari ini?`,
+    text: `Halo, selamat datang di ${storeName}! Saya pelayan toko 24 jam siap bantu cek harga, stok, info sewa baju, estimasi ongkir, sampai catat pesanan baru. Mau cari apa hari ini?`,
   };
 }
 
@@ -89,15 +107,30 @@ function resolveDraftFromCatalog(
   if (!raw || !Array.isArray(raw.items) || raw.items.length === 0) return null;
   const productMap = new Map(products.map((p) => [p.id, p]));
   const items: OrderItem[] = [];
+  const notices: string[] = [];
+  let needsAddress = false;
+
   for (const entry of raw.items) {
     const prod = productMap.get(entry.productId);
     if (!prod) continue;
-    const qty = Math.min(99, Math.max(1, Math.round(Number(entry.quantity || 1))));
+    const isDigital = prod.type === 'digital';
+    if (!isDigital && prod.stock <= 0) {
+      notices.push(`Stok ${prod.name} sedang habis.`);
+      continue;
+    }
+    const requestedQty = Math.min(99, Math.max(1, Math.round(Number(entry.quantity || 1))));
+    const safeQty = isDigital ? requestedQty : Math.min(prod.stock, requestedQty);
+    if (!isDigital && requestedQty > prod.stock) {
+      notices.push(`Jumlah ${prod.name} disesuaikan ke sisa stok (${prod.stock}).`);
+    }
+    if (prod.type === 'physical' || isClothingRentalProduct(prod)) {
+      needsAddress = true;
+    }
     items.push({
       productId: prod.id,
       name: prod.name,
       price: Math.max(0, Math.round(prod.price)),
-      quantity: qty,
+      quantity: safeQty,
       type: prod.type,
       imageUrl: prod.imageUrl || '',
     });
@@ -122,6 +155,8 @@ function resolveDraftFromCatalog(
     customerAddress,
     estimatedShipping,
     notes,
+    needsAddress,
+    stockNotice: notices.length > 0 ? notices.join(' ') : undefined,
     signature,
   };
 }
@@ -129,6 +164,7 @@ function resolveDraftFromCatalog(
 function canSubmitDraft(draft: ResolvedDraft): boolean {
   const digits = draft.customerPhone.replace(/[^\d]/g, '');
   if (!draft.customerName || digits.length < 6 || draft.items.length === 0) return false;
+  if (draft.needsAddress && !draft.customerAddress.trim()) return false;
   return /^[0-9+\-\s()]{6,30}$/.test(draft.customerPhone);
 }
 
@@ -222,7 +258,11 @@ export function AiCsChatWidget({
     async (draft: ResolvedDraft): Promise<SavedOrderReceipt | null> => {
       if (submittingRef.current || savedSignatures.includes(draft.signature)) return null;
       if (!canSubmitDraft(draft)) {
-        setError('Lengkapi nama dan nomor WhatsApp yang valid dulu sebelum mencatat pesanan.');
+        setError(
+          draft.needsAddress && !draft.customerAddress.trim()
+            ? 'Lengkapi nama, nomor WhatsApp, dan alamat/kota pengiriman sebelum mencatat pesanan.'
+            : 'Lengkapi nama dan nomor WhatsApp yang valid dulu sebelum mencatat pesanan.'
+        );
         return null;
       }
 
@@ -493,6 +533,21 @@ export function AiCsChatWidget({
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
+                {settings.whatsapp && (
+                  <a
+                    href={formatWhatsAppLink(
+                      settings.whatsapp,
+                      `Halo admin ${settings.storeName}, saya butuh bantuan terkait pesanan/layanan toko.`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Hubungi Admin WhatsApp"
+                    aria-label="Hubungi Admin WhatsApp"
+                    className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={handleReset}
@@ -513,6 +568,14 @@ export function AiCsChatWidget({
               </div>
             </div>
 
+            {/* Scope & Data Safety Notice */}
+            <div className="px-4 py-1.5 bg-secondary border-b border-outline flex items-center gap-1.5 text-[11px] text-on-surface-muted shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5 text-success shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                Hanya info &amp; catat pesanan baru · Tidak mengubah data toko / pesanan lama
+              </span>
+            </div>
+
             {/* Messages */}
             <div
               ref={scrollRef}
@@ -530,7 +593,7 @@ export function AiCsChatWidget({
                           : 'bg-surface text-on-surface border border-outline rounded-bl-sm shadow-2xs'
                       }`}
                     >
-                      {msg.text}
+                      {renderSafeMessageText(msg.text)}
                     </div>
                   </div>
 
@@ -538,7 +601,7 @@ export function AiCsChatWidget({
                   {msg.draft && (
                     <div className="bg-surface border border-outline-strong rounded-2xl p-3.5 shadow-2xs space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-on-surface">
                           <ShoppingBag className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                           Ringkasan Pesanan
                         </span>
@@ -546,6 +609,12 @@ export function AiCsChatWidget({
                           {msg.draft.itemCount} item
                         </span>
                       </div>
+
+                      {msg.draft.stockNotice && (
+                        <p className="text-[11px] rounded-lg bg-warning-container/60 text-on-warning-container px-2.5 py-1.5">
+                          {msg.draft.stockNotice}
+                        </p>
+                      )}
 
                       <div className="divide-y divide-outline text-xs">
                         {msg.draft.items.map((item) => (
@@ -556,7 +625,7 @@ export function AiCsChatWidget({
                             <span className="text-on-surface truncate">
                               {item.name} × {item.quantity}
                             </span>
-                            <span className="font-semibold tabular-nums shrink-0">
+                            <span className="font-semibold tabular-nums shrink-0 text-on-surface">
                               {formatRupiah(item.price * item.quantity)}
                             </span>
                           </div>
@@ -566,7 +635,7 @@ export function AiCsChatWidget({
                       <div className="pt-2 border-t border-outline space-y-1 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="text-on-surface-muted">Subtotal Produk</span>
-                          <span className="font-bold text-ink tabular-nums">
+                          <span className="font-bold text-on-surface tabular-nums">
                             {formatRupiah(msg.draft.subtotal)}
                           </span>
                         </div>
@@ -614,7 +683,9 @@ export function AiCsChatWidget({
                         </button>
                       ) : (
                         <p className="text-[11px] text-on-surface-muted">
-                          Kirim nama lengkap &amp; nomor WhatsApp kamu di chat agar pesanan bisa langsung dicatat.
+                          {msg.draft.needsAddress
+                            ? 'Kirim nama lengkap, nomor WhatsApp aktif, dan alamat/kota pengiriman di chat agar pesanan bisa dicatat.'
+                            : 'Kirim nama lengkap & nomor WhatsApp kamu di chat agar pesanan bisa langsung dicatat.'}
                         </p>
                       )}
                     </div>
@@ -630,12 +701,12 @@ export function AiCsChatWidget({
                             <p className="text-xs font-bold text-on-success-container">
                               Pesanan Tercatat
                             </p>
-                            <p className="font-mono text-sm font-bold text-ink">
+                            <p className="font-mono text-sm font-bold text-on-surface">
                               {msg.receipt.order.orderCode}
                             </p>
                           </div>
                         </div>
-                        <span className="text-xs font-bold text-ink tabular-nums">
+                        <span className="text-xs font-bold text-on-surface tabular-nums">
                           {formatRupiah(msg.receipt.order.totalAmount)}
                         </span>
                       </div>
@@ -680,7 +751,7 @@ export function AiCsChatWidget({
                             onClose();
                             onNavigate({ page: 'status', orderCode: code });
                           }}
-                          className="flex-1 min-w-[130px] min-h-[38px] px-3 rounded-xl bg-surface border border-outline-strong text-ink text-xs font-semibold hover:bg-secondary cursor-pointer"
+                          className="flex-1 min-w-[130px] min-h-[38px] px-3 rounded-xl bg-surface border border-outline-strong text-on-surface text-xs font-semibold hover:bg-secondary cursor-pointer"
                         >
                           Cek Status Order
                         </button>

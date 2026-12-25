@@ -1,17 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  Check,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  Gift,
-  Lock,
-  Play,
-  Unlock,
-  X,
-} from 'lucide-react';
-import { formatWhatsAppLink } from '../lib/constants';
-import type { StoreSettings } from '../types';
+import { Play, X } from 'lucide-react';
 
 export const TIKTOK_URL = 'https://www.tiktok.com/@delvpenakut';
 export const TIKTOK_HANDLE = '@delvpenakut';
@@ -21,7 +9,6 @@ export const YOUTUBE_UPLOADS_EMBED_URL = `https://www.youtube-nocookie.com/embed
 export const TIKTOK_EMBED_URL = 'https://www.tiktok.com/embed/@delvpenakut';
 
 const UNLOCK_STORAGE_KEY = 'bizprint_social_unlock_v1';
-const PROMO_CODE = 'DELVHEMAT';
 
 export interface SocialUnlockState {
   tiktokFollowed: boolean;
@@ -67,44 +54,21 @@ function TikTokIcon({ className = 'w-4 h-4' }: { className?: string }) {
 }
 
 interface SocialShowcaseSectionProps {
-  settings: StoreSettings;
   unlockState: SocialUnlockState;
   onMarkTiktok: () => void;
   onMarkYoutube: () => void;
 }
 
 /**
- * In-flow Video Showcase (YouTube & TikTok Embed cards) + SocialUnlockGate card.
- * Placed safely inside the main content flow well separated from monetization ad banners.
+ * In-flow Video Showcase (YouTube & TikTok Embed cards).
  */
 export function SocialShowcaseSection({
-  settings,
   unlockState,
   onMarkTiktok,
   onMarkYoutube,
 }: SocialShowcaseSectionProps) {
   const [showYoutubeEmbed, setShowYoutubeEmbed] = useState(false);
   const [showTiktokEmbed, setShowTiktokEmbed] = useState(false);
-  const [copiedCode, setCopiedCode] = useState(false);
-
-  const isUnlocked = unlockState.tiktokFollowed && unlockState.youtubeSubscribed;
-  const completedCount =
-    (unlockState.tiktokFollowed ? 1 : 0) + (unlockState.youtubeSubscribed ? 1 : 0);
-
-  const handleCopyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(PROMO_CODE);
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 1800);
-    } catch {
-      // clipboard API unavailable
-    }
-  };
-
-  const waPromoHref = formatWhatsAppLink(
-    settings.whatsapp,
-    `Halo ${settings.storeName}, saya sudah Follow TikTok ${TIKTOK_HANDLE} dan Subscribe YouTube Anda. Saya ingin klaim kode promo ${PROMO_CODE}.`
-  );
 
   return (
     <section
@@ -239,138 +203,6 @@ export function SocialShowcaseSection({
           </article>
         </div>
       </div>
-
-      {/* SocialUnlockGate Card — Strictly inside main content flow */}
-      <article
-        data-social-zone="social-unlock-gate"
-        className="rounded-2xl border border-outline bg-surface-muted p-5 sm:p-7 flex flex-col gap-5"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <span
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                isUnlocked
-                  ? 'bg-success-container text-on-success-container'
-                  : 'bg-primary-container text-primary'
-              }`}
-            >
-              {isUnlocked ? (
-                <Unlock className="w-5 h-5" aria-hidden="true" />
-              ) : (
-                <Lock className="w-5 h-5" aria-hidden="true" />
-              )}
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-bold text-on-surface">
-                {isUnlocked ? 'Bonus Promo Komunitas Terbuka!' : 'Buka Voucher Promo Komunitas'}
-              </h3>
-              <p className="text-xs sm:text-sm text-on-surface-muted mt-0.5">
-                {isUnlocked
-                  ? 'Terima kasih sudah mendukung kanal resmi kami. Gunakan kode di bawah saat memesan via WhatsApp.'
-                  : 'Selesaikan 2 langkah mudah di bawah untuk membuka kode promo & prioritas konsultasi.'}
-              </p>
-            </div>
-          </div>
-          <span className="text-xs font-mono font-semibold text-on-surface tabular-nums shrink-0 self-start sm:self-center">
-            {completedCount}/2 langkah
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <a
-            href={TIKTOK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onMarkTiktok}
-            className={`flex items-center justify-between gap-3 px-4 min-h-[52px] py-3 rounded-xl border transition-all ${
-              unlockState.tiktokFollowed
-                ? 'border-success bg-success-container/35 text-on-surface'
-                : 'border-outline-strong bg-surface hover:border-ink text-on-surface'
-            }`}
-          >
-            <span className="inline-flex items-center gap-2.5 min-w-0">
-              <TikTokIcon className="w-4 h-4 shrink-0" />
-              <span className="text-xs sm:text-sm font-semibold truncate">
-                1. Follow TikTok {TIKTOK_HANDLE}
-              </span>
-            </span>
-            {unlockState.tiktokFollowed ? (
-              <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
-            ) : (
-              <ExternalLink className="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true" />
-            )}
-          </a>
-
-          <a
-            href={YOUTUBE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onMarkYoutube}
-            className={`flex items-center justify-between gap-3 px-4 min-h-[52px] py-3 rounded-xl border transition-all ${
-              unlockState.youtubeSubscribed
-                ? 'border-success bg-success-container/35 text-on-surface'
-                : 'border-outline-strong bg-surface hover:border-ink text-on-surface'
-            }`}
-          >
-            <span className="inline-flex items-center gap-2.5 min-w-0">
-              <YouTubeIcon className="w-4 h-4 text-[#CC0000] shrink-0" />
-              <span className="text-xs sm:text-sm font-semibold truncate">
-                2. Subscribe YouTube Resmi
-              </span>
-            </span>
-            {unlockState.youtubeSubscribed ? (
-              <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
-            ) : (
-              <ExternalLink className="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true" />
-            )}
-          </a>
-        </div>
-
-        {isUnlocked && (
-          <div className="rounded-xl bg-surface border border-brand-orange/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-brand-orange text-on-brand-orange flex items-center justify-center shrink-0">
-                <Gift className="w-4 h-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium text-on-surface-muted">
-                  Kode Promo Prioritas
-                </p>
-                <p className="font-mono text-base font-bold text-primary tracking-wider">
-                  {PROMO_CODE}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void handleCopyCode()}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full border border-outline-strong bg-secondary text-xs font-semibold text-on-surface hover:bg-outline/60 cursor-pointer"
-              >
-                {copiedCode ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
-                    <span>Disalin</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Salin Kode</span>
-                  </>
-                )}
-              </button>
-              <a
-                href={waPromoHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 min-h-[38px] rounded-full bg-brand-orange text-on-brand-orange text-xs font-bold hover:bg-brand-orange-hover whitespace-nowrap"
-              >
-                <span>Klaim via WhatsApp</span>
-              </a>
-            </div>
-          </div>
-        )}
-      </article>
     </section>
   );
 }
@@ -494,8 +326,8 @@ export function SocialPromoModal({
         <div className="pt-2 border-t border-outline flex items-center justify-between gap-3 text-xs">
           <span className={isUnlocked ? 'text-success font-semibold' : 'text-on-surface-muted'}>
             {isUnlocked
-              ? `Kode promo terbuka: ${PROMO_CODE}`
-              : 'Selesaikan keduanya untuk membuka kode promo di halaman utama.'}
+              ? 'Terima kasih sudah mendukung kanal resmi kami!'
+              : 'Ikuti & subscribe untuk info koleksi dan update terbaru.'}
           </span>
           <button
             type="button"

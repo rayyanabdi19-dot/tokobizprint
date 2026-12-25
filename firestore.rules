@@ -111,7 +111,7 @@ service cloud.firestore {
         && data.active is bool
         && (!('description' in data) || (data.description is string && data.description.size() <= 1200))
         && (!('specs' in data) || (data.specs is string && data.specs.size() <= 400))
-        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500 && (data.imageUrl.size() == 0 || data.imageUrl.matches('^(https?://|/).*'))))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 180000 && (data.imageUrl.size() == 0 || data.imageUrl.matches('^(https?://|/|data:image/(webp|jpeg|png);base64,).*'))))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -240,6 +240,42 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidOrderReview(data) {
+      return data.keys().hasAll(['orderCode', 'productId', 'productName', 'reviewerName', 'rating', 'createdAt'])
+        && data.keys().hasOnly([
+          'orderCode', 'productId', 'productName', 'reviewerName', 'rating', 'comment', 'synced', 'createdAt'
+        ])
+        && isValidOrderCode(data.orderCode)
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.reviewerName is string && data.reviewerName.size() >= 1 && data.reviewerName.size() <= 60
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && (!('comment' in data) || (data.comment is string && data.comment.size() <= 400))
+        && (!('synced' in data) || data.synced is bool)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicReview(data) {
+      return data.keys().hasAll(['productId', 'reviewerName', 'rating', 'createdAt'])
+        && data.keys().hasOnly(['productId', 'reviewerName', 'rating', 'comment', 'createdAt'])
+        && isValidId(data.productId)
+        && data.reviewerName is string && data.reviewerName.size() >= 1 && data.reviewerName.size() <= 60
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && (!('comment' in data) || (data.comment is string && data.comment.size() <= 400))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHeroBanner(data) {
+      return data.keys().hasAll(['imageUrl', 'sortOrder', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['imageUrl', 'altText', 'sortOrder', 'active', 'updatedAt'])
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 450000
+        && data.imageUrl.matches('^(https?://|/|data:image/(webp|jpeg|png);base64,).*')
+        && (!('altText' in data) || (data.altText is string && data.altText.size() <= 120))
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
     // ---- Collection Rules ----
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
@@ -270,6 +306,15 @@ service cloud.firestore {
           'bankName', 'bankAccountNumber', 'bankAccountHolder', 'paymentGatewayUrl', 'updatedAt'
         ]);
       allow delete: if false;
+
+      match /banners/{bannerId} {
+        allow get: if isValidId(settingId) && isValidId(bannerId) && (settingId == 'default' || isAdmin());
+        allow list: if settingId == 'default' || isAdmin();
+        allow create, update: if isValidId(settingId) && isValidId(bannerId) && settingId == 'default' && isAdmin()
+          && isValidHeroBanner(incoming())
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(settingId) && isValidId(bannerId) && settingId == 'default' && isAdmin();
+      }
     }
 
     match /categories/{categoryId} {
@@ -297,6 +342,17 @@ service cloud.firestore {
           'rating', 'reviewCount', 'stock', 'active', 'description', 'specs', 'imageUrl', 'updatedAt'
         ]);
       allow delete: if isValidId(productId) && isAdmin();
+
+      match /reviews/{reviewId} {
+        allow get: if isValidId(productId) && isValidId(reviewId) && (existing().rating >= 1 || isAdmin());
+        allow list: if resource.data.rating >= 1 && resource.data.rating <= 5;
+        allow create: if isValidId(productId) && isValidId(reviewId) && isAdmin()
+          && isValidPublicReview(incoming())
+          && incoming().productId == productId
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(productId) && isValidId(reviewId) && isAdmin();
+      }
     }
 
     match /orders/{orderCode} {
@@ -334,6 +390,26 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/orders/$(orderCode));
         allow update: if false;
         allow delete: if isValidOrderCode(orderCode) && isValidId(deliverableId) && isAdmin();
+      }
+
+      match /reviews/{productId} {
+        allow get: if isValidOrderCode(orderCode) && isValidId(productId);
+        allow list: if isValidOrderCode(orderCode);
+        allow create: if isValidOrderCode(orderCode) && isValidId(productId)
+          && isValidOrderReview(incoming())
+          && incoming().orderCode == orderCode
+          && incoming().productId == productId
+          && (!('synced' in incoming()) || incoming().synced == false)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/orders/$(orderCode))
+          && get(/databases/$(database)/documents/orders/$(orderCode)).data.status == 'completed';
+        allow update: if isValidOrderCode(orderCode) && isValidId(productId) && isAdmin()
+          && isValidOrderReview(incoming())
+          && incoming().orderCode == existing().orderCode
+          && incoming().productId == existing().productId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['synced']);
+        allow delete: if isValidOrderCode(orderCode) && isValidId(productId) && isAdmin();
       }
     }
 

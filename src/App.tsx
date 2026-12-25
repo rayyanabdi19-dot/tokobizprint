@@ -11,11 +11,13 @@ import {
   fetchAllProductsAdmin,
   fetchAllRentalsAdmin,
   fetchCategories,
+  fetchHeroBanners,
   fetchOrCreateAdminProfile,
   fetchProductById,
   fetchStoreSettings,
   seedSampleCatalog,
   syncOrderRentalsAdmin,
+  syncOrderReviewsAdmin,
 } from './lib/storeService';
 import type {
   ActivityLog,
@@ -25,6 +27,7 @@ import type {
   CartItem,
   Category,
   ClothingRental,
+  HeroBannerSlide,
   Order,
   PaymentProof,
   Product,
@@ -199,6 +202,7 @@ function BizPrintApp() {
   const [settings, setSettings] = useState<StoreSettings>(
     () => initialCache?.settings || DEFAULT_STORE_SETTINGS
   );
+  const [heroBanners, setHeroBanners] = useState<HeroBannerSlide[]>([]);
   const [publicProducts, setPublicProducts] = useState<Product[]>(
     () => initialCache?.products || []
   );
@@ -285,12 +289,14 @@ function BizPrintApp() {
     }
     setPublicError('');
     try {
-      const [s, p, c] = await Promise.all([
+      const [s, p, c, b] = await Promise.all([
         fetchStoreSettings(),
         fetchActiveProducts(),
         fetchCategories(),
+        fetchHeroBanners().catch(() => [] as HeroBannerSlide[]),
       ]);
       setSettings(s);
+      setHeroBanners(b);
       setPublicProducts(p);
       setCategories(c);
       savePublicCache(s, p, c);
@@ -360,7 +366,7 @@ function BizPrintApp() {
     setAdminLoading(true);
     setAdminError('');
     try {
-      const [profile, prods, cats, rentals, orders, proofs, logs, storeCfg] = await Promise.all([
+      const [profile, prods, cats, rentals, orders, proofs, logs, storeCfg, banners] = await Promise.all([
         fetchOrCreateAdminProfile(
           currentUser.uid,
           currentUser.email || '',
@@ -373,19 +379,25 @@ function BizPrintApp() {
         fetchAllPaymentProofsAdmin(),
         fetchActivityLogsAdmin(),
         fetchStoreSettings(),
+        fetchHeroBanners().catch(() => [] as HeroBannerSlide[]),
       ]);
-      const activeProds = prods.filter((p) => p.active);
-      const syncedRentals = await syncOrderRentalsAdmin(orders, rentals, prods);
+      const [syncedRentals, reviewSync] = await Promise.all([
+        syncOrderRentalsAdmin(orders, rentals, prods),
+        syncOrderReviewsAdmin(orders, prods),
+      ]);
+      const refreshedProds = reviewSync.syncedCount > 0 ? await fetchAllProductsAdmin() : prods;
+      const refreshedActiveProds = refreshedProds.filter((p) => p.active);
       setAdminProfile(profile);
-      setAdminProducts(prods);
+      setAdminProducts(refreshedProds);
       setCategories(cats);
-      setPublicProducts(activeProds);
+      setPublicProducts(refreshedActiveProds);
       setAdminRentals(syncedRentals);
       setAdminOrders(orders);
       setAdminProofs(proofs);
       setAdminLogs(logs);
       setSettings(storeCfg);
-      savePublicCache(storeCfg, activeProds, cats);
+      setHeroBanners(banners);
+      savePublicCache(storeCfg, refreshedActiveProds, cats);
     } catch (err) {
       if (import.meta.env.DEV) {
         console.error('Admin data load failed:', err);
@@ -592,8 +604,10 @@ function BizPrintApp() {
             {route.tab === 'settings' && (
               <AdminSettingsTab
                 settings={settings}
-                onSaved={(next) => {
+                heroBanners={heroBanners}
+                onSaved={(next, nextBanners) => {
                   setSettings(next);
+                  if (nextBanners) setHeroBanners(nextBanners);
                   savePublicCache(next, publicProducts, categories);
                   void refreshAdminData();
                 }}
@@ -640,6 +654,7 @@ function BizPrintApp() {
       {route.page === 'store' && (
         <PublicStorePage
           settings={settings}
+          heroBanners={heroBanners}
           products={publicProducts}
           categories={categories}
           loading={loadingPublic}
@@ -680,6 +695,7 @@ function BizPrintApp() {
         <OrderStatusPage
           initialOrderCode={route.orderCode}
           settings={settings}
+          products={publicProducts}
           onNavigate={navigate}
         />
       )}

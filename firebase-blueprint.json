@@ -68,7 +68,7 @@
         "active": { "type": "boolean" },
         "description": { "type": "string", "maxLength": 1200 },
         "specs": { "type": "string", "maxLength": 400 },
-        "imageUrl": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 180000 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -129,6 +129,48 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["action", "summary", "createdAt"]
+    },
+    "OrderReview": {
+      "title": "OrderReview",
+      "description": "Verified buyer product rating submitted after an order is completed.",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "pattern": "^BZ-[A-Z0-9]{6}$", "maxLength": 12 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reviewerName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 400 },
+        "synced": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderCode", "productId", "productName", "reviewerName", "rating", "createdAt"]
+    },
+    "PublicProductReview": {
+      "title": "PublicProductReview",
+      "description": "Sanitized public buyer review displayed on the product page without order codes or PII.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reviewerName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "reviewerName", "rating", "createdAt"]
+    },
+    "HeroBanner": {
+      "title": "HeroBanner",
+      "description": "Individual storefront hero carousel banner image (max 5 slides stored separately to avoid 1MB document limits).",
+      "type": "object",
+      "properties": {
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 450000 },
+        "altText": { "type": "string", "maxLength": 120 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["imageUrl", "sortOrder", "active", "updatedAt"]
     }
   },
   "firestore": {
@@ -159,6 +201,18 @@
     "/activityLogs/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },
       "description": "Admin audit trail logs."
+    },
+    "/orders/{orderCode}/reviews/{productId}": {
+      "schema": { "$ref": "#/entities/OrderReview" },
+      "description": "Verified buyer product rating keyed by productId under a completed orderCode. Public create once when order is completed; admin sync/delete."
+    },
+    "/products/{productId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/PublicProductReview" },
+      "description": "Sanitized public product reviews synced by admin without orderCode or PII."
+    },
+    "/storeSettings/{settingId}/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/HeroBanner" },
+      "description": "Up to 5 storefront hero carousel slides; publicly readable for default store, admin writable."
     }
   }
 }

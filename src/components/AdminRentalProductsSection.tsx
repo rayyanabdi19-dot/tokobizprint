@@ -21,6 +21,7 @@ import {
 } from '../lib/constants';
 import { deleteProduct, saveProduct } from '../lib/storeService';
 import type { Category, Product } from '../types';
+import { ProductImagePicker } from './ProductImagePicker';
 import { SafeImage } from './SafeImage';
 
 interface AdminRentalProductsSectionProps {
@@ -391,43 +392,14 @@ export function AdminRentalProductsSection({
               />
             </label>
 
-            {/* Foto Produk + Live Preview */}
-            <div className="md:col-span-2 flex flex-col sm:flex-row gap-4 items-start pt-1">
-              <div className="w-28 h-24 rounded-xl overflow-hidden bg-secondary border border-outline shrink-0">
-                <SafeImage
-                  src={imageUrl}
-                  alt={name || 'Pratinjau foto baju'}
-                  fallbackLabel="Baju"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="flex-1 flex flex-col gap-2 w-full">
-                <span className="text-xs font-medium text-on-surface">Foto Produk Baju</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {IMAGE_PRESETS.slice(0, 4).map((preset) => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() => setImageUrl(preset.url)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer ${
-                        imageUrl === preset.url
-                          ? 'border-brand-orange bg-primary-container text-on-primary-container'
-                          : 'border-outline bg-surface text-on-surface-muted hover:text-on-surface'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-                <input
-                  type="text"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://... atau path gambar"
-                  className="w-full px-3.5 py-2 rounded-lg border border-outline-strong font-mono text-xs focus:border-ink focus:outline-none"
-                />
-              </div>
-            </div>
+            {/* Foto Produk + Upload Galeri & Live Preview */}
+            <ProductImagePicker
+              label="Foto Produk Baju"
+              value={imageUrl}
+              onChange={setImageUrl}
+              presets={IMAGE_PRESETS.slice(0, 4)}
+              fallbackLabel={name || 'Baju'}
+            />
 
             <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline">
               <label className="inline-flex items-center gap-2 text-xs font-medium text-on-surface cursor-pointer">

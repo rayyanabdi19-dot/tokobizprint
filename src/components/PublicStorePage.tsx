@@ -22,7 +22,15 @@ import {
   getDiscountPercent,
   isClothingRentalProduct,
 } from '../lib/constants';
-import type { AppRoute, Category, Product, ProductType, StoreSettings } from '../types';
+import type {
+  AppRoute,
+  Category,
+  HeroBannerSlide,
+  Product,
+  ProductType,
+  StoreSettings,
+} from '../types';
+import { HeroBannerCarousel } from './HeroBannerCarousel';
 import { DesktopAdSenseSlot } from './MonetizationAdSlot';
 import { PromoCarouselBanner } from './PromoCarouselBanner';
 import { SafeImage } from './SafeImage';
@@ -30,6 +38,7 @@ import { SocialShowcaseSection, type SocialUnlockState } from './SocialPromoWidg
 
 interface PublicStorePageProps {
   settings: StoreSettings;
+  heroBanners?: HeroBannerSlide[];
   products: Product[];
   categories: Category[];
   loading: boolean;
@@ -44,6 +53,7 @@ interface PublicStorePageProps {
 
 export function PublicStorePage({
   settings,
+  heroBanners = [],
   products,
   categories,
   loading,
@@ -79,17 +89,14 @@ export function PublicStorePage({
 
   return (
     <main className="flex-1 bg-surface">
-      {/* Mobile Promo Hero Banner (< md) — Full uncropped banner clearly visible on all screens */}
+      {/* Mobile Promo Hero Banner Carousel (< md) — Full uncropped banners */}
       <section className="md:hidden px-4 pt-3 pb-2 flex flex-col gap-3.5">
-        <div className="rounded-2xl overflow-hidden border border-outline bg-surface shadow-[0_8px_22px_rgba(23,23,23,0.08)]">
-          <SafeImage
-            src={settings.bannerUrl || BIZPRINT_IMAGES.heroStudio}
-            alt={`Banner ${settings.storeName}`}
-            className="w-full h-auto block object-contain"
-            fallbackLabel={settings.storeName}
-            priority
-          />
-        </div>
+        <HeroBannerCarousel
+          slides={heroBanners}
+          fallbackBannerUrl={settings.bannerUrl || BIZPRINT_IMAGES.heroStudio}
+          storeName={settings.storeName}
+          variant="mobile"
+        />
 
         <div className="flex items-center gap-2.5">
           <button
@@ -228,32 +235,18 @@ export function PublicStorePage({
         </div>
       </section>
 
-      {/* Desktop Hero Section (md+) — Full-width crisp uncropped banner */}
+      {/* Desktop Hero Section (md+) — Smooth full-width uncropped banner carousel */}
       <section className="hidden md:block bg-secondary border-b border-outline">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-7 flex flex-col gap-5">
-          <div
-            onClick={() =>
+          <HeroBannerCarousel
+            slides={heroBanners}
+            fallbackBannerUrl={settings.bannerUrl || BIZPRINT_IMAGES.heroStudio}
+            storeName={settings.storeName}
+            variant="desktop"
+            onBannerClick={() =>
               document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
             }
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' });
-              }
-            }}
-            aria-label={`Jelajahi katalog ${settings.storeName}`}
-            className="w-full rounded-2xl overflow-hidden border border-outline bg-surface shadow-[0_12px_30px_rgba(23,23,23,0.06)] cursor-pointer hover:shadow-[0_16px_38px_rgba(23,23,23,0.1)] transition-shadow"
-          >
-            <SafeImage
-              src={settings.bannerUrl || BIZPRINT_IMAGES.heroStudio}
-              alt={`Banner ${settings.storeName}`}
-              className="w-full h-auto max-h-[520px] object-contain mx-auto block"
-              fallbackLabel={settings.storeName}
-              priority
-            />
-          </div>
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
@@ -661,9 +654,8 @@ export function PublicStorePage({
         </div>
       </section>
 
-      {/* Content-Flow Social Media Video Showcase & SocialUnlockGate (safely away from ads) */}
+      {/* Content-Flow Social Media Video Showcase */}
       <SocialShowcaseSection
-        settings={settings}
         unlockState={unlockState}
         onMarkTiktok={onMarkTiktok}
         onMarkYoutube={onMarkYoutube}

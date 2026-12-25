@@ -31,14 +31,17 @@ import type {
   ClothingRental,
   DatabaseBackup,
   DepositStatus,
+  HeroBannerSlide,
   Order,
   OrderDeliverable,
   OrderStatus,
   PaymentProof,
   PaymentStatus,
   Product,
+  ProductReview,
   ProductType,
   ProofStatus,
+  PublicProductReview,
   RentalStatus,
   StoreSettings,
 } from '../types';
@@ -302,7 +305,7 @@ export async function saveProduct(
       active: Boolean(input.active),
       description: (input.description || '').trim().slice(0, 1200),
       specs: (input.specs || '').trim().slice(0, 400),
-      imageUrl: (input.imageUrl || '').trim().slice(0, 500),
+      imageUrl: (input.imageUrl || '').trim().slice(0, 180_000),
       updatedAt: serverTimestamp(),
     };
     if (existingId) {
@@ -352,7 +355,10 @@ export async function createOrder(order: Omit<Order, 'createdAt' | 'updatedAt'>)
         price: Math.max(0, Math.round(item.price)),
         quantity: Math.max(1, Math.round(item.quantity)),
         type: item.type,
-        imageUrl: (item.imageUrl || '').slice(0, 500),
+        imageUrl:
+          item.imageUrl && !item.imageUrl.trim().startsWith('data:')
+            ? item.imageUrl.trim().slice(0, 500)
+            : '',
       })),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -834,7 +840,10 @@ export async function createDatabaseBackup(label?: string): Promise<DatabaseBack
       active: Boolean(p.active),
       description: (p.description || '').slice(0, 1200),
       specs: (p.specs || '').slice(0, 400),
-      imageUrl: (p.imageUrl || '').slice(0, 500),
+      imageUrl:
+        p.imageUrl && !p.imageUrl.trim().startsWith('data:')
+          ? p.imageUrl.trim().slice(0, 500)
+          : '',
     }));
 
     const finalLabel =
@@ -1058,11 +1067,16 @@ export async function restoreDatabaseBackup(snapshot: {
         active: Boolean(p.active),
         description: (p.description || '').trim().slice(0, 1200),
         specs: (p.specs || '').trim().slice(0, 400),
-        imageUrl: (p.imageUrl || '').trim().slice(0, 500),
+        imageUrl: (p.imageUrl || '').trim().slice(0, 180_000),
         updatedAt: serverTimestamp(),
       };
       if (existingProdIds.has(p.id)) {
-        ops.push((b) => b.update(doc(db, 'products', p.id), prodPayload));
+        const existingImg = existingProdsSnap.docs.find((d) => d.id === p.id)?.data()?.imageUrl;
+        const nextPayload =
+          !prodPayload.imageUrl && typeof existingImg === 'string' && existingImg.startsWith('data:')
+            ? { ...prodPayload, imageUrl: existingImg }
+            : prodPayload;
+        ops.push((b) => b.update(doc(db, 'products', p.id), nextPayload));
       } else {
         ops.push((b) =>
           b.set(doc(db, 'products', p.id), { ...prodPayload, createdAt: serverTimestamp() })
@@ -1584,5 +1598,278 @@ export async function syncOrderRentalsAdmin(
 
   return created.length > 0 ? [...created, ...existingRentals] : existingRentals;
 }
+
+// ---------- Verified Post-Order Product Reviews ----------
+export function maskReviewerName(rawName?: string): string {
+  const clean = (rawName || '').trim().replace(/\s+/g, ' ');
+  if (!clean) return 'Pembeli Terverifikasi';
+  const parts = clean.split(' ');
+  const first = parts[0].slice(0, 24);
+  if (parts.length === 1) return first;
+  const lastInitial = parts[parts.length - 1].charAt(0).toUpperCase();
+  return lastInitial ? `${first} ${lastInitial}.`.slice(0, 60) : first;
+}
+
+export async function fetchOrderReviews(rawOrderCode: string): Promise<ProductReview[]> {
+  const orderCode = rawOrderCode.trim().toUpperCase();
+  if (!/^BZ-[A-Z0-9]{6}$/.test(orderCode)) return [];
+  const path = `orders/${orderCode}/reviews`;
+  try {
+    const snap = await getDocs(query(collection(db, 'orders', orderCode, 'reviews'), limit(50)));
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        orderCode: String(data.orderCode || orderCode),
+        productId: String(data.productId || d.id),
+        productName: String(data.productName || 'Produk'),
+        reviewerName: String(data.reviewerName || 'Pembeli Terverifikasi'),
+        rating: Number(data.rating || 5),
+        comment: data.comment ? String(data.comment) : '',
+        synced: Boolean(data.synced),
+        createdAt: toDate(data.createdAt),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function submitOrderProductReview(input: {
+  orderCode: string;
+  productId: string;
+  productName: string;
+  customerName: string;
+  rating: number;
+  comment?: string;
+}): Promise<ProductReview> {
+  const orderCode = input.orderCode.trim().toUpperCase();
+  const productId = input.productId.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!/^BZ-[A-Z0-9]{6}$/.test(orderCode) || !productId) {
+    throw new Error('Data pesanan atau produk tidak valid.');
+  }
+  const cleanRating = Math.min(5, Math.max(1, Math.round(Number(input.rating) || 0)));
+  const cleanComment = (input.comment || '').trim().slice(0, 400);
+  const reviewerName = maskReviewerName(input.customerName);
+  const productName = (input.productName || 'Produk').trim().slice(0, 120) || 'Produk';
+  const path = `orders/${orderCode}/reviews/${productId}`;
+  try {
+    await setDoc(doc(db, 'orders', orderCode, 'reviews', productId), {
+      orderCode,
+      productId,
+      productName,
+      reviewerName,
+      rating: cleanRating,
+      ...(cleanComment ? { comment: cleanComment } : {}),
+      synced: false,
+      createdAt: serverTimestamp(),
+    });
+    return {
+      id: productId,
+      orderCode,
+      productId,
+      productName,
+      reviewerName,
+      rating: cleanRating,
+      comment: cleanComment,
+      synced: false,
+      createdAt: new Date(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchPublicProductReviews(productId: string): Promise<PublicProductReview[]> {
+  const cleanId = productId.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!cleanId) return [];
+  const path = `products/${cleanId}/reviews`;
+  try {
+    // Explicit range filter matches Firestore rule (`rating >= 1 && rating <= 5`)
+    const q = query(
+      collection(db, 'products', cleanId, 'reviews'),
+      where('rating', '>=', 1),
+      where('rating', '<=', 5),
+      limit(40)
+    );
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          productId: String(data.productId || cleanId),
+          reviewerName: String(data.reviewerName || 'Pembeli Terverifikasi'),
+          rating: Number(data.rating || 5),
+          comment: data.comment ? String(data.comment) : '',
+          createdAt: toDate(data.createdAt),
+        };
+      })
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+/**
+ * Syncs verified buyer reviews submitted under completed orders into public
+ * sanitized product review subcollections (without orderCode or PII) and
+ * updates each product's average rating & reviewCount.
+ */
+export async function syncOrderReviewsAdmin(
+  orders: Order[],
+  products: Product[]
+): Promise<{ syncedCount: number }> {
+  const completedOrders = orders.filter((o) => o.status === 'completed');
+  if (completedOrders.length === 0) return { syncedCount: 0 };
+
+  const productMap = new Map(products.map((p) => [p.id, p]));
+  const touchedProductIds = new Set<string>();
+  let syncedCount = 0;
+
+  for (const order of completedOrders.slice(0, 50)) {
+    try {
+      const reviewsSnap = await getDocs(
+        query(collection(db, 'orders', order.orderCode, 'reviews'), limit(30))
+      );
+      for (const rDoc of reviewsSnap.docs) {
+        const data = rDoc.data();
+        if (data.synced === true) continue;
+        const productId = String(data.productId || rDoc.id);
+        if (!productMap.has(productId)) continue;
+        const rating = Math.min(5, Math.max(1, Math.round(Number(data.rating) || 0)));
+        if (rating < 1) continue;
+        const reviewerName = String(data.reviewerName || 'Pembeli Terverifikasi').slice(0, 60);
+        const comment = data.comment ? String(data.comment).trim().slice(0, 400) : '';
+        const publicReviewId = makeDocId('rev');
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'products', productId, 'reviews', publicReviewId), {
+          productId,
+          reviewerName,
+          rating,
+          ...(comment ? { comment } : {}),
+          createdAt: serverTimestamp(),
+        });
+        batch.update(doc(db, 'orders', order.orderCode, 'reviews', rDoc.id), {
+          synced: true,
+        });
+        await batch.commit();
+        touchedProductIds.add(productId);
+        syncedCount += 1;
+      }
+    } catch {
+      if (import.meta.env.DEV) {
+        console.warn('Review sync skipped for order:', order.orderCode);
+      }
+    }
+  }
+
+  for (const productId of touchedProductIds) {
+    try {
+      const publicReviews = await fetchPublicProductReviews(productId);
+      if (publicReviews.length === 0) continue;
+      const sum = publicReviews.reduce((acc, item) => acc + item.rating, 0);
+      const avg = Math.round((sum / publicReviews.length) * 10) / 10;
+      await updateDoc(doc(db, 'products', productId), {
+        rating: avg,
+        reviewCount: publicReviews.length,
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      if (import.meta.env.DEV) {
+        console.warn('Product rating update skipped:', productId);
+      }
+    }
+  }
+
+  return { syncedCount };
+}
+
+// ---------- Hero Banner Carousel (up to 5 separate docs under storeSettings/default/banners) ----------
+export const MAX_HERO_BANNERS = 5;
+
+export async function fetchHeroBanners(): Promise<HeroBannerSlide[]> {
+  const path = 'storeSettings/default/banners';
+  try {
+    const q = query(
+      collection(db, 'storeSettings', 'default', 'banners'),
+      orderBy('sortOrder', 'asc'),
+      limit(MAX_HERO_BANNERS)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const rawUrl = String(data.imageUrl || '').trim();
+      const normalizedUrl =
+        rawUrl === OLD_HERO_BANNER_PATH ? DEFAULT_STORE_SETTINGS.bannerUrl : rawUrl;
+      return {
+        id: d.id,
+        imageUrl: normalizedUrl,
+        altText: data.altText ? String(data.altText) : '',
+        sortOrder: Number(data.sortOrder ?? 0),
+        active: data.active !== false,
+        updatedAt: toDate(data.updatedAt),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function saveHeroBanners(
+  slides: Array<{ id?: string; imageUrl: string; altText?: string; active?: boolean }>
+): Promise<HeroBannerSlide[]> {
+  const path = 'storeSettings/default/banners';
+  const cleaned = slides
+    .map((s) => ({
+      imageUrl: (s.imageUrl || '').trim().slice(0, 450_000),
+      altText: (s.altText || '').trim().slice(0, 120),
+      active: s.active !== false,
+    }))
+    .filter((s) => Boolean(s.imageUrl))
+    .slice(0, MAX_HERO_BANNERS);
+
+  try {
+    // Write each slide as its own document (keeps every doc well below Firestore's 1 MB limit)
+    const saved: HeroBannerSlide[] = [];
+    for (let i = 0; i < MAX_HERO_BANNERS; i++) {
+      const docId = `banner-${i + 1}`;
+      const docRef = doc(db, 'storeSettings', 'default', 'banners', docId);
+      const slide = cleaned[i];
+      if (slide) {
+        const payload: Record<string, unknown> = {
+          imageUrl: slide.imageUrl,
+          sortOrder: i,
+          active: slide.active,
+          updatedAt: serverTimestamp(),
+        };
+        if (slide.altText) payload.altText = slide.altText;
+        await setDoc(docRef, payload);
+        saved.push({
+          id: docId,
+          imageUrl: slide.imageUrl,
+          altText: slide.altText,
+          sortOrder: i,
+          active: slide.active,
+          updatedAt: new Date(),
+        });
+      } else {
+        await deleteDoc(docRef);
+      }
+    }
+    await logActivity(
+      'UPDATE_HERO_BANNERS',
+      `Carousel banner beranda diperbarui (${saved.length} slide).`,
+      'storeSettings',
+      'banners'
+    );
+    return saved;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+
 
 

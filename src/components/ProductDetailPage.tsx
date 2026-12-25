@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, MessageCircle, ShoppingBag, Star } from 'lucide-react';
 import {
   PRODUCT_TYPE_LABELS,
+  formatDateTimeId,
   formatRupiah,
   formatWhatsAppLink,
   getDiscountPercent,
@@ -9,7 +10,8 @@ import {
   parseSizesFromSpecs,
   stripSizesFromSpecs,
 } from '../lib/constants';
-import type { AppRoute, Product, StoreSettings } from '../types';
+import { fetchPublicProductReviews } from '../lib/storeService';
+import type { AppRoute, Product, PublicProductReview, StoreSettings } from '../types';
 import { SafeImage } from './SafeImage';
 
 interface ProductDetailPageProps {
@@ -33,6 +35,31 @@ export function ProductDetailPage({
 }: ProductDetailPageProps) {
   const [qty, setQty] = useState(1);
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [reviews, setReviews] = useState<PublicProductReview[]>([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+
+  const productId = product?.id || '';
+  useEffect(() => {
+    if (!productId) {
+      setReviews([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingReviews(true);
+    fetchPublicProductReviews(productId)
+      .then((items) => {
+        if (!cancelled) setReviews(items);
+      })
+      .catch(() => {
+        if (!cancelled) setReviews([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingReviews(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [productId]);
 
   if (loading) {
     return (
@@ -107,8 +134,13 @@ export function ProductDetailPage({
 
   const subtotal = product.price * qty;
   const discountPct = getDiscountPercent(product.price, product.compareAtPrice);
-  const ratingVal = product.rating && product.rating > 0 ? product.rating : 0;
-  const reviewCount = product.reviewCount && product.reviewCount > 0 ? product.reviewCount : 0;
+  const liveAvgRating =
+    reviews.length > 0
+      ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10
+      : 0;
+  const ratingVal = liveAvgRating > 0 ? liveAvgRating : product.rating && product.rating > 0 ? product.rating : 0;
+  const reviewCount =
+    reviews.length > 0 ? reviews.length : product.reviewCount && product.reviewCount > 0 ? product.reviewCount : 0;
   const availableSizes = parseSizesFromSpecs(product.specs);
   const remainingSpecs = stripSizesFromSpecs(product.specs);
   const isRental = isClothingRentalProduct(product);
@@ -354,6 +386,77 @@ export function ProductDetailPage({
           </div>
         </section>
       </div>
+
+      {/* Buyer Reviews Section */}
+      <section className="px-5 lg:px-0 mt-6 lg:mt-12">
+        <div className="rounded-2xl border border-outline bg-surface p-5 sm:p-6 flex flex-col gap-4">
+          <header className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline">
+            <div>
+              <h2 className="text-base font-bold text-on-surface flex items-center gap-2">
+                <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" aria-hidden="true" />
+                <span>Ulasan Pembeli</span>
+              </h2>
+              <p className="text-xs text-on-surface-muted mt-0.5">
+                Rating asli dari transaksi yang telah selesai di {settings.storeName}.
+              </p>
+            </div>
+            {ratingVal > 0 && (
+              <div className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-on-surface tabular-nums">
+                <Star className="w-4 h-4 text-amber-500 fill-amber-500" aria-hidden="true" />
+                <span>{ratingVal.toFixed(1)}</span>
+                <span className="text-xs font-normal text-on-surface-muted">
+                  ({reviewCount} ulasan)
+                </span>
+              </div>
+            )}
+          </header>
+
+          {loadingReviews ? (
+            <div className="p-4 rounded-xl bg-surface-muted border border-outline text-xs text-on-surface-muted animate-pulse">
+              Memuat ulasan pembeli...
+            </div>
+          ) : reviews.length === 0 ? (
+            <div className="p-5 rounded-xl bg-surface-muted border border-outline text-center text-xs text-on-surface-muted">
+              Belum ada ulasan tertulis untuk produk ini. Setelah pesanan Anda selesai, Anda dapat memberi rating di halaman Lacak Pesanan.
+            </div>
+          ) : (
+            <ul className="divide-y divide-outline">
+              {reviews.map((rev) => (
+                <li key={rev.id} className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-on-surface">
+                        {rev.reviewerName}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5" aria-label={`Rating ${rev.rating} dari 5`}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star
+                            key={n}
+                            className={`w-3.5 h-3.5 ${
+                              n <= rev.rating
+                                ? 'text-amber-500 fill-amber-500'
+                                : 'text-outline-strong'
+                            }`}
+                            aria-hidden="true"
+                          />
+                        ))}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-on-surface-muted">
+                      {formatDateTimeId(rev.createdAt)}
+                    </span>
+                  </div>
+                  {rev.comment && (
+                    <p className="text-sm text-on-surface-muted leading-relaxed">
+                      {rev.comment}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

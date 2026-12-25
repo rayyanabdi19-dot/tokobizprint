@@ -231,3 +231,35 @@ export interface ClothingRental {
   createdAt?: Date | null;
   updatedAt?: Date | null;
 }
+
+export interface ProductReview {
+  id: string;
+  orderCode: string;
+  productId: string;
+  productName: string;
+  reviewerName: string;
+  rating: number;
+  comment?: string;
+  synced?: boolean;
+  createdAt?: Date | null;
+}
+
+export interface PublicProductReview {
+  id: string;
+  productId: string;
+  reviewerName: string;
+  rating: number;
+  comment?: string;
+  createdAt?: Date | null;
+}
+
+export interface HeroBannerSlide {
+  id: string;
+  imageUrl: string;
+  altText?: string;
+  sortOrder: number;
+  active: boolean;
+  updatedAt?: Date | null;
+}
+
+

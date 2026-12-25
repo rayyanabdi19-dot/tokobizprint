@@ -12,6 +12,7 @@ import {
   Package,
   Search,
   Send,
+  Star,
   UploadCloud,
 } from 'lucide-react';
 import {
@@ -25,22 +26,41 @@ import {
 import {
   downloadDeliverableFile,
   fetchOrderDeliverables,
+  fetchOrderReviews,
   isSafeHttpUrl,
   lookupOrderByCode,
+  submitOrderProductReview,
   submitPaymentProof,
 } from '../lib/storeService';
-import type { AppRoute, Order, OrderDeliverable, StoreSettings } from '../types';
+import type {
+  AppRoute,
+  Order,
+  OrderDeliverable,
+  Product,
+  ProductReview,
+  StoreSettings,
+} from '../types';
 import { SafeImage } from './SafeImage';
+
+const RATING_LABELS: Record<number, string> = {
+  1: 'Sangat Kurang',
+  2: 'Kurang',
+  3: 'Cukup',
+  4: 'Bagus',
+  5: 'Sangat Puas',
+};
 
 interface OrderStatusPageProps {
   initialOrderCode?: string;
   settings: StoreSettings;
+  products?: Product[];
   onNavigate: (route: AppRoute) => void;
 }
 
 export function OrderStatusPage({
   initialOrderCode,
   settings,
+  products = [],
   onNavigate,
 }: OrderStatusPageProps) {
   const [orderInput, setOrderInput] = useState(initialOrderCode || '');
@@ -62,6 +82,30 @@ export function OrderStatusPage({
   const [proofError, setProofError] = useState('');
   const [proofSuccess, setProofSuccess] = useState(false);
 
+  // Post-transaction product ratings state
+  const [reviewsByProduct, setReviewsByProduct] = useState<Record<string, ProductReview>>({});
+  const [loadingReviews, setLoadingReviews] = useState(false);
+  const [draftRatings, setDraftRatings] = useState<Record<string, number>>({});
+  const [draftComments, setDraftComments] = useState<Record<string, string>>({});
+  const [submittingReviewId, setSubmittingReviewId] = useState<string | null>(null);
+  const [reviewErrors, setReviewErrors] = useState<Record<string, string>>({});
+
+  const loadOrderReviews = async (code: string) => {
+    setLoadingReviews(true);
+    try {
+      const list = await fetchOrderReviews(code);
+      const map: Record<string, ProductReview> = {};
+      for (const r of list) {
+        map[r.productId] = r;
+      }
+      setReviewsByProduct(map);
+    } catch {
+      // Leave rating form usable even if initial lookup fails
+    } finally {
+      setLoadingReviews(false);
+    }
+  };
+
   const loadDeliverables = async (code: string) => {
     setLoadingDeliverables(true);
     setDeliverablesError('');
@@ -81,6 +125,10 @@ export function OrderStatusPage({
     setProofSuccess(false);
     setDeliverables([]);
     setDeliverablesError('');
+    setReviewsByProduct({});
+    setDraftRatings({});
+    setDraftComments({});
+    setReviewErrors({});
     if (!/^BZ-[A-Z0-9]{6}$/.test(code)) {
       setOrder(null);
       setLookupError('Format nomor pesanan harus BZ-XXXXXX (contoh: BZ-M9X2K1).');
@@ -96,6 +144,9 @@ export function OrderStatusPage({
         setOrder(found);
         setSenderName(found.customerName);
         void loadDeliverables(found.orderCode);
+        if (found.status === 'completed') {
+          void loadOrderReviews(found.orderCode);
+        }
       }
     } catch {
       setLookupError('Gagal memeriksa status pesanan. Silakan coba lagi.');
@@ -157,6 +208,44 @@ export function OrderStatusPage({
     } finally {
       setSubmittingProof(false);
     }
+  };
+
+  const handleSubmitReview = async (productId: string, productName: string) => {
+    if (!order || order.status !== 'completed') return;
+    const chosenRating = draftRatings[productId] || 0;
+    if (chosenRating < 1 || chosenRating > 5) {
+      setReviewErrors((prev) => ({
+        ...prev,
+        [productId]: 'Pilih bintang 1 sampai 5 terlebih dahulu.',
+      }));
+      return;
+    }
+    setReviewErrors((prev) => ({ ...prev, [productId]: '' }));
+    setSubmittingReviewId(productId);
+    try {
+      const saved = await submitOrderProductReview({
+        orderCode: order.orderCode,
+        productId,
+        productName,
+        customerName: order.customerName,
+        rating: chosenRating,
+        comment: draftComments[productId] || '',
+      });
+      setReviewsByProduct((prev) => ({ ...prev, [productId]: saved }));
+    } catch {
+      setReviewErrors((prev) => ({
+        ...prev,
+        [productId]: 'Gagal menyimpan rating. Pastikan transaksi selesai lalu coba lagi.',
+      }));
+    } finally {
+      setSubmittingReviewId(null);
+    }
+  };
+
+  const resolveOrderItemImage = (productId: string, fallbackUrl?: string) => {
+    if (fallbackUrl && fallbackUrl.trim()) return fallbackUrl;
+    const found = products.find((p) => p.id === productId);
+    return found?.imageUrl || '';
   };
 
   const getStepState = (step: number): 'done' | 'active' | 'pending' => {
@@ -333,7 +422,7 @@ export function OrderStatusPage({
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-11 h-11 rounded-lg overflow-hidden bg-secondary border border-outline shrink-0">
                         <SafeImage
-                          src={item.imageUrl}
+                          src={resolveOrderItemImage(item.productId, item.imageUrl)}
                           alt={item.name}
                           className="w-full h-full object-cover"
                         />
@@ -375,6 +464,175 @@ export function OrderStatusPage({
               </div>
             </div>
           )}
+
+          {/* Post-Transaction Rating & Review Section (only when order is completed) */}
+          {order && order.status === 'completed' && (() => {
+            const uniqueItems = order.items.filter(
+              (item, idx, arr) =>
+                item.productId &&
+                /^[a-zA-Z0-9_-]+$/.test(item.productId) &&
+                arr.findIndex((other) => other.productId === item.productId) === idx
+            );
+            if (uniqueItems.length === 0) return null;
+            return (
+              <div className="rounded-xl border border-brand-orange/35 bg-primary-container/25 p-4 sm:p-5 flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold text-on-surface flex items-center gap-2">
+                      <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" aria-hidden="true" />
+                      <span>Beri Rating &amp; Ulasan</span>
+                    </h2>
+                    <p className="text-xs text-on-surface-muted mt-0.5">
+                      Transaksi Anda telah selesai. Nilai produk untuk membantu pembeli lain.
+                    </p>
+                  </div>
+                  {loadingReviews && (
+                    <span className="text-[11px] text-on-surface-muted">Memuat...</span>
+                  )}
+                </div>
+
+                <ul className="flex flex-col gap-3">
+                  {uniqueItems.map((item) => {
+                    const submitted = reviewsByProduct[item.productId];
+                    const selectedRating = draftRatings[item.productId] || 0;
+                    const commentVal = draftComments[item.productId] || '';
+                    const itemError = reviewErrors[item.productId] || '';
+                    const isBusy = submittingReviewId === item.productId;
+
+                    return (
+                      <li
+                        key={item.productId}
+                        className="rounded-xl border border-outline bg-surface p-3.5 sm:p-4 flex flex-col gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-11 h-11 rounded-lg overflow-hidden bg-secondary border border-outline shrink-0">
+                            <SafeImage
+                              src={resolveOrderItemImage(item.productId, item.imageUrl)}
+                              alt={item.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-on-surface truncate">
+                              {item.name}
+                            </p>
+                            {submitted ? (
+                              <p className="inline-flex items-center gap-1 text-xs font-semibold text-success mt-0.5">
+                                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Ulasan terkirim — terima kasih!</span>
+                              </p>
+                            ) : (
+                              <p className="text-[11px] text-on-surface-muted">
+                                {selectedRating > 0
+                                  ? `${selectedRating}/5 · ${RATING_LABELS[selectedRating]}`
+                                  : 'Ketuk bintang untuk memberi nilai'}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {submitted ? (
+                          <div className="flex flex-col gap-1.5 pt-1 border-t border-outline">
+                            <div className="flex items-center gap-1" aria-label={`Rating ${submitted.rating} dari 5`}>
+                              {[1, 2, 3, 4, 5].map((starNum) => (
+                                <Star
+                                  key={starNum}
+                                  className={`w-4 h-4 ${
+                                    starNum <= submitted.rating
+                                      ? 'text-amber-500 fill-amber-500'
+                                      : 'text-outline-strong'
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                              ))}
+                              <span className="font-mono text-xs font-bold text-on-surface ml-1">
+                                {submitted.rating}.0
+                              </span>
+                            </div>
+                            {submitted.comment && (
+                              <p className="text-xs text-on-surface-muted leading-relaxed">
+                                “{submitted.comment}”
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex flex-col gap-2.5 pt-1 border-t border-outline">
+                            <div
+                              className="flex items-center gap-1.5"
+                              role="radiogroup"
+                              aria-label={`Pilih rating untuk ${item.name}`}
+                            >
+                              {[1, 2, 3, 4, 5].map((starNum) => {
+                                const active = starNum <= selectedRating;
+                                return (
+                                  <button
+                                    key={starNum}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={selectedRating === starNum}
+                                    aria-label={`Beri bintang ${starNum}`}
+                                    onClick={() => {
+                                      setDraftRatings((prev) => ({
+                                        ...prev,
+                                        [item.productId]: starNum,
+                                      }));
+                                      setReviewErrors((prev) => ({ ...prev, [item.productId]: '' }));
+                                    }}
+                                    className="p-1.5 rounded-lg hover:bg-secondary active:scale-95 transition-transform cursor-pointer"
+                                  >
+                                    <Star
+                                      className={`w-6 h-6 transition-colors ${
+                                        active
+                                          ? 'text-amber-500 fill-amber-500'
+                                          : 'text-outline-strong hover:text-amber-400'
+                                      }`}
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <textarea
+                              rows={2}
+                              maxLength={400}
+                              value={commentVal}
+                              onChange={(e) =>
+                                setDraftComments((prev) => ({
+                                  ...prev,
+                                  [item.productId]: e.target.value,
+                                }))
+                              }
+                              placeholder="Tulis pengalaman singkat Anda (opsional)"
+                              className="w-full px-3 py-2 rounded-lg border border-outline-strong bg-surface text-xs text-on-surface focus:border-ink focus:outline-none"
+                            />
+
+                            {itemError && (
+                              <p role="alert" className="text-xs text-error font-medium">
+                                {itemError}
+                              </p>
+                            )}
+
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                disabled={isBusy || selectedRating < 1}
+                                onClick={() => void handleSubmitReview(item.productId, item.name)}
+                                className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[38px] rounded-lg bg-brand-orange text-on-brand-orange text-xs font-semibold hover:bg-brand-orange-hover disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98] transition-all"
+                              >
+                                <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                                <span>{isBusy ? 'Mengirim...' : 'Kirim Rating'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })()}
 
           {/* Customer Download Section for Finished Deliverables */}
           {order && (
