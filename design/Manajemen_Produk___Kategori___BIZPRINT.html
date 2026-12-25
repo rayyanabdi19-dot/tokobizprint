@@ -1,0 +1,289 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen Produk &amp; Kategori — BIZPRINT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="243df7d48b92445b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-orange': '#F97316',
+        'on-brand-orange': '#171717',
+        'primary': '#C45600',
+        'on-primary': '#060606',
+        'primary-container': '#FFEDE6',
+        'on-primary-container': '#783200',
+        'ink': '#171717',
+        'on-ink': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#171717',
+        'secondary': '#F5F5F5',
+        'on-secondary': '#171717',
+        'surface-muted': '#FAFAFA',
+        'on-surface-muted': '#525252',
+        'outline': '#E5E5E5',
+        'outline-strong': '#D4D4D4',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-secondary text-on-secondary font-body antialiased min-h-screen">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Persistent BizPrint Sidebar (Identical Shell) -->
+    <aside class="w-full lg:w-64 bg-ink text-on-ink shrink-0 flex flex-col justify-between p-gutter-lg lg:min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded bg-brand-orange text-on-brand-orange flex items-center justify-center">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="font-headline text-title-md text-on-ink" data-design-text-token="title-md">BIZPRINT</p>
+              <p class="font-label text-label-sm text-outline-strong" data-design-text-token="label-sm">Your Business, One Link.</p>
+            </div>
+          </div>
+          <span class="lg:hidden inline-flex items-center px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi Admin" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-gutter-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Dashboard</span>
+          </a>
+          <a href="../admin-products/AdminProducts.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-brand-orange text-on-brand-orange font-label text-label-sm">
+            <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Produk</span>
+          </a>
+          <a href="#kategori-tab" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="tags" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Kategori</span>
+          </a>
+          <a href="#pesanan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pesanan</span>
+          </a>
+          <a href="#pembayaran" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pembayaran</span>
+          </a>
+          <a href="#pelanggan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pelanggan</span>
+          </a>
+          <a href="../store-settings/StoreSettings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pengaturan Toko</span>
+          </a>
+          <a href="#profil-admin" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="user-cog" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Profil Admin</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-gutter-sm pt-gutter-lg border-t border-on-surface-muted">
+        <a href="../public-store/PublicStore.html" class="flex items-center justify-between px-3 py-2 rounded bg-on-surface-muted text-on-ink font-label text-label-sm hover:opacity-90">
+          <span data-design-text-token="label-sm">Buka Toko Publik</span>
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+        </a>
+        <a href="../admin-login/AdminLogin.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-outline-strong hover:text-on-ink font-label text-label-sm">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span data-design-text-token="label-sm">Keluar</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Products & Categories Workspace -->
+    <main class="flex-1 p-gutter-lg lg:p-gutter-xl max-w-7xl mx-auto w-full flex flex-col gap-gutter-lg">
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Produk &amp; Kategori</h1>
+          <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+            Kelola produk fisik, produk digital, dan layanan jasa dalam satu katalog BizPrint.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button id="open-category-btn" type="button" class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded bg-surface text-on-surface border border-outline-strong font-label text-label-sm hover:bg-secondary">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+            <span data-design-text-token="label-sm">Tambah Kategori</span>
+          </button>
+          <button id="open-product-btn" type="button" class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded bg-brand-orange text-on-brand-orange font-label text-label-sm hover:opacity-95">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span data-design-text-token="label-sm">Tambah Produk</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Filter Bar -->
+      <section class="bg-surface rounded-md border border-outline p-gutter-md flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-xs">
+          <button type="button" data-filter="all" class="filter-tab px-3.5 py-1.5 rounded bg-ink text-on-ink font-label text-label-sm">
+            <span data-design-text-token="label-sm">Semua (0)</span>
+          </button>
+          <button type="button" data-filter="physical" class="filter-tab px-3.5 py-1.5 rounded bg-secondary text-on-secondary font-label text-label-sm hover:bg-outline">
+            <span data-design-text-token="label-sm">Fisik</span>
+          </button>
+          <button type="button" data-filter="digital" class="filter-tab px-3.5 py-1.5 rounded bg-secondary text-on-secondary font-label text-label-sm hover:bg-outline">
+            <span data-design-text-token="label-sm">Digital</span>
+          </button>
+          <button type="button" data-filter="service" class="filter-tab px-3.5 py-1.5 rounded bg-secondary text-on-secondary font-label text-label-sm hover:bg-outline">
+            <span data-design-text-token="label-sm">Jasa</span>
+          </button>
+        </div>
+        <div class="relative w-full md:w-72">
+          <i data-lucide="search" class="w-4 h-4 text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input type="search" placeholder="Cari nama produk atau SKU..." class="w-full pl-9 pr-3 py-2 rounded bg-surface border border-outline-strong text-body-sm focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+        </div>
+      </section>
+
+      <!-- Product Table (Empty State by Default) -->
+      <section data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-outline bg-surface shadow-sm">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-secondary border-b border-outline">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Produk</span></th>
+              <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Tipe</span></th>
+              <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Harga</span></th>
+              <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted"><span data-design-text-token="label-sm">Stok</span></th>
+              <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-muted text-right"><span data-design-text-token="label-sm">Status</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="5" class="px-6 py-12 text-center">
+                <div class="max-w-md mx-auto flex flex-col items-center gap-gutter-sm">
+                  <span class="w-12 h-12 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+                    <i data-lucide="package-open" class="w-6 h-6"></i>
+                  </span>
+                  <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Belum ada produk terdaftar</h2>
+                  <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                    Tambahkan produk fisik, produk digital, atau jasa pertama Anda agar langsung tampil di katalog BizPrint.
+                  </p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Inline Quick-Add Product Drawer/Panel -->
+      <section id="product-form-panel" hidden class="bg-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between pb-gutter-sm border-b border-outline">
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Tambah Produk Baru</h2>
+          <button id="close-product-btn" type="button" aria-label="Tutup form" class="p-1.5 rounded bg-secondary text-on-secondary">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </header>
+        <form class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Nama Produk</span>
+            <input type="text" placeholder="Contoh: Kartu Nama Premium" class="px-3.5 py-2.5 rounded border border-outline-strong text-body-md">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Tipe Produk</span>
+            <select class="px-3.5 py-2.5 rounded border border-outline-strong text-body-md bg-surface">
+              <option value="physical">Produk Fisik</option>
+              <option value="digital">Produk Digital</option>
+              <option value="service">Layanan / Jasa</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Harga (Rp)</span>
+            <input type="number" min="0" placeholder="85000" class="px-3.5 py-2.5 rounded border border-outline-strong text-body-md">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Stok Awal</span>
+            <input type="number" min="0" placeholder="100" class="px-3.5 py-2.5 rounded border border-outline-strong text-body-md">
+          </label>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      const openBtn = document.getElementById('open-product-btn');
+      const closeBtn = document.getElementById('close-product-btn');
+      const panel = document.getElementById('product-form-panel');
+      openBtn.addEventListener('click', () => { panel.hidden = false; });
+      closeBtn.addEventListener('click', () => { panel.hidden = true; });
+    });
+  </script>
+
+
+</body></html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Produk — BIZPRINT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="243df7d48b92445b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-orange': '#F97316',
+        'on-brand-orange': '#171717',
+        'primary': '#C45600',
+        'on-primary': '#060606',
+        'primary-container': '#FFEDE6',
+        'on-primary-container': '#783200',
+        'ink': '#171717',
+        'on-ink': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#171717',
+        'secondary': '#F5F5F5',
+        'on-secondary': '#171717',
+        'surface-muted': '#FAFAFA',
+        'on-surface-muted': '#525252',
+        'outline': '#E5E5E5',
+        'outline-strong': '#D4D4D4',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col">
+  <!-- Storefront Header (Identical Shell) -->
+  <header class="sticky top-0 z-30 bg-surface border-b border-outline">
+    <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <a href="../public-store/PublicStore.html" class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded bg-brand-orange text-on-brand-orange flex items-center justify-center">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">BIZPRINT</p>
+          <p class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Your Business, One Link.</p>
+        </div>
+      </a>
+      <nav aria-label="Navigasi Toko" class="hidden md:flex items-center gap-gutter-lg">
+        <a href="../public-store/PublicStore.html" class="font-label text-label-sm text-on-surface-muted hover:text-on-surface"><span data-design-text-token="label-sm">Beranda</span></a>
+        <a href="../public-store/PublicStore.html#katalog" class="font-label text-label-sm text-on-surface"><span data-design-text-token="label-sm">Katalog</span></a>
+        <a href="../cart-checkout/CartCheckout.html" class="font-label text-label-sm text-on-surface-muted hover:text-on-surface"><span data-design-text-token="label-sm">Checkout</span></a>
+      </nav>
+      <a href="../cart-checkout/CartCheckout.html" class="inline-flex items-center gap-gutter-xs px-3.5 py-2 rounded bg-secondary text-on-secondary border border-outline font-label text-label-sm">
+        <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+        <span data-design-text-token="label-sm">Keranjang (<span id="cart-count">0</span>)</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl mx-auto w-full px-gutter-lg py-gutter-xl">
+    <a href="../public-store/PublicStore.html" class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-surface-muted hover:text-on-surface mb-gutter-lg">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i>
+      <span data-design-text-token="label-sm">Kembali ke Katalog</span>
+    </a>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+      <!-- Visual Preview Area -->
+      <div class="lg:col-span-6 bg-secondary rounded-lg border border-outline min-h-[360px] flex flex-col items-center justify-center p-gutter-xl text-center gap-gutter-sm">
+        <span class="w-16 h-16 rounded-full bg-surface border border-outline flex items-center justify-center text-primary">
+          <i data-lucide="image" class="w-8 h-8"></i>
+        </span>
+        <p class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Foto produk dari tabel product_images</p>
+      </div>
+
+      <!-- Product Details & Dual Checkout Actions -->
+      <section class="lg:col-span-6 flex flex-col gap-gutter-md">
+        <span class="inline-flex w-fit items-center gap-gutter-xs px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+          <i data-lucide="package" class="w-3.5 h-3.5"></i>
+          Produk Fisik · Siap Kirim
+        </span>
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Paket Cetak Kartu Nama Bisnis</h1>
+        <p class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">Rp 85.000</p>
+        <p class="text-body-md text-on-surface-muted max-w-prose text-pretty" data-design-text-token="body-md">
+          Dicetak dengan kertas Art Carton 310gsm laminasi doff dua sisi. Cocok untuk identitas profesional tim Anda, lengkap dengan kotak penyimpan.
+        </p>
+
+        <!-- Quantity Stepper -->
+        <div class="flex items-center gap-gutter-md pt-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Jumlah</span>
+          <div class="inline-flex items-center rounded border border-outline-strong bg-surface">
+            <button id="qty-minus" type="button" aria-label="Kurangi jumlah" class="px-3 py-2 text-on-surface hover:bg-secondary">-</button>
+            <span id="qty-value" class="px-4 py-2 font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">1</span>
+            <button id="qty-plus" type="button" aria-label="Tambah jumlah" class="px-3 py-2 text-on-surface hover:bg-secondary">+</button>
+          </div>
+        </div>
+
+        <!-- Dual CTA: Direct Checkout + WhatsApp -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-gutter-md">
+          <button id="add-to-cart-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-brand-orange text-on-brand-orange font-label text-label-lg hover:opacity-95">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span data-design-text-token="label-lg">Tambah ke Keranjang</span>
+          </button>
+          <a href="../cart-checkout/CartCheckout.html" class="inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-ink text-on-ink font-label text-label-lg hover:opacity-90">
+            <i data-lucide="message-circle" class="w-4 h-4 text-brand-orange"></i>
+            <span data-design-text-token="label-lg">Pesan via WhatsApp</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      let qty = 1;
+      let cart = 0;
+      const qtyEl = document.getElementById('qty-value');
+      const cartEl = document.getElementById('cart-count');
+      document.getElementById('qty-minus').addEventListener('click', () => {
+        if (qty > 1) { qty -= 1; qtyEl.textContent = String(qty); }
+      });
+      document.getElementById('qty-plus').addEventListener('click', () => {
+        qty += 1; qtyEl.textContent = String(qty);
+      });
+      document.getElementById('add-to-cart-btn').addEventListener('click', () => {
+        cart += qty;
+        cartEl.textContent = String(cart);
+      });
+    });
+  </script>
+
+
+</body></html>

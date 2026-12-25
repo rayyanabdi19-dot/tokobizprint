@@ -1,0 +1,238 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BIZPRINT — Your Business, One Link</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="243df7d48b92445b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-orange': '#F97316',
+        'on-brand-orange': '#171717',
+        'primary': '#C45600',
+        'on-primary': '#060606',
+        'primary-container': '#FFEDE6',
+        'on-primary-container': '#783200',
+        'ink': '#171717',
+        'on-ink': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#171717',
+        'secondary': '#F5F5F5',
+        'on-secondary': '#171717',
+        'surface-muted': '#FAFAFA',
+        'on-surface-muted': '#525252',
+        'outline': '#E5E5E5',
+        'outline-strong': '#D4D4D4',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col">
+  <!-- Storefront Header -->
+  <header class="sticky top-0 z-30 bg-surface border-b border-outline">
+    <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded bg-brand-orange text-on-brand-orange flex items-center justify-center">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">BIZPRINT</p>
+          <p class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Your Business, One Link.</p>
+        </div>
+      </div>
+
+      <nav aria-label="Navigasi Toko" class="hidden md:flex items-center gap-gutter-lg">
+        <a href="#beranda" class="font-label text-label-sm text-on-surface">
+          <span data-design-text-token="label-sm">Beranda</span>
+        </a>
+        <a href="#katalog" class="font-label text-label-sm text-on-surface-muted hover:text-on-surface">
+          <span data-design-text-token="label-sm">Katalog</span>
+        </a>
+        <a href="#status-pesanan" class="font-label text-label-sm text-on-surface-muted hover:text-on-surface">
+          <span data-design-text-token="label-sm">Status Pesanan</span>
+        </a>
+        <a href="#kontak" class="font-label text-label-sm text-on-surface-muted hover:text-on-surface">
+          <span data-design-text-token="label-sm">Kontak</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm">
+        <a href="#keranjang" class="inline-flex items-center gap-gutter-xs px-3.5 py-2 rounded bg-secondary text-on-secondary border border-outline font-label text-label-sm">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span data-design-text-token="label-sm">Keranjang (0)</span>
+        </a>
+        <a href="../admin-login/AdminLogin.html" class="inline-flex items-center gap-gutter-xs px-3.5 py-2 rounded bg-ink text-on-ink font-label text-label-sm">
+          <span data-design-text-token="label-sm">Admin</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <main class="flex-1">
+    <section id="beranda" class="bg-secondary border-b border-outline">
+      <div class="max-w-7xl mx-auto px-gutter-lg py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+          <span class="inline-flex w-fit items-center gap-gutter-xs px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            Toko Resmi BizPrint
+          </span>
+          <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">
+            Semua produk fisik, digital, dan jasa bisnis Anda dalam satu tautan.
+          </h1>
+          <p class="text-body-md text-on-surface-muted max-w-prose text-pretty" data-design-text-token="body-md">
+            Pesan langsung melalui checkout toko atau terhubung instan ke WhatsApp pemilik tanpa perantara.
+          </p>
+          <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm">
+            <a href="#katalog" class="inline-flex items-center gap-gutter-sm px-5 py-3 rounded bg-brand-orange text-on-brand-orange font-label text-label-lg hover:opacity-95">
+              <i data-lucide="grid" class="w-4 h-4"></i>
+              <span data-design-text-token="label-lg">Jelajahi Katalog</span>
+            </a>
+            <a href="#kontak" class="inline-flex items-center gap-gutter-sm px-5 py-3 rounded bg-surface text-on-surface border border-outline-strong font-label text-label-lg hover:bg-secondary">
+              <i data-lucide="message-circle" class="w-4 h-4 text-success"></i>
+              <span data-design-text-token="label-lg">Hubungi WhatsApp</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 grid grid-cols-1 gap-gutter-md">
+          <article class="bg-surface rounded-md border border-outline p-gutter-lg shadow-sm flex items-start gap-gutter-md">
+            <span class="w-10 h-10 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <i data-lucide="package" class="w-5 h-5"></i>
+            </span>
+            <div>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Produk Fisik</h2>
+              <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Cetakan, merchandise, dan perlengkapan bisnis dengan pelacakan stok.</p>
+            </div>
+          </article>
+          <article class="bg-surface rounded-md border border-outline p-gutter-lg shadow-sm flex items-start gap-gutter-md">
+            <span class="w-10 h-10 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <i data-lucide="file-down" class="w-5 h-5"></i>
+            </span>
+            <div>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Produk Digital</h2>
+              <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Template, aset desain, dan dokumen siap unduh setelah verifikasi.</p>
+            </div>
+          </article>
+          <article class="bg-surface rounded-md border border-outline p-gutter-lg shadow-sm flex items-start gap-gutter-md">
+            <span class="w-10 h-10 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <i data-lucide="briefcase" class="w-5 h-5"></i>
+            </span>
+            <div>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Layanan &amp; Jasa</h2>
+              <p class="text-body-sm text-on-surface-muted text-balance" data-design-text-token="body-sm">Desain custom dan konsultasi proyek dengan alur permintaan jelas.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catalog Empty State (Foundation v1.0) -->
+    <section id="katalog" class="max-w-7xl mx-auto px-gutter-lg py-section">
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md mb-gutter-lg">
+        <div>
+          <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Katalog Produk</h2>
+          <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Terhubung ke tabel products &amp; categories di Supabase</p>
+        </div>
+      </header>
+
+      <div class="rounded-md border border-outline bg-surface-muted p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+        <span class="w-12 h-12 rounded-full bg-secondary text-on-secondary flex items-center justify-center">
+          <i data-lucide="store" class="w-6 h-6"></i>
+        </span>
+        <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Katalog belum memiliki produk aktif</h3>
+        <p class="text-body-sm text-on-surface-muted max-w-md" data-design-text-token="body-sm">
+          Pemilik toko dapat menambahkan produk fisik, produk digital, dan jasa melalui Admin Dashboard.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="kontak" class="bg-ink text-on-ink py-gutter-lg">
+    <div class="max-w-7xl mx-auto px-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md text-body-sm text-outline-strong">
+      <span data-design-text-token="body-sm">BIZPRINT — Your Business, One Link.</span>
+      <span data-design-text-token="body-sm">Senin - Sabtu, 08:00 - 17:00 WIB</span>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+
+
+</body></html>

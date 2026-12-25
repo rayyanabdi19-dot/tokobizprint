@@ -1,0 +1,377 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — BIZPRINT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="243df7d48b92445b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-orange': '#F97316',
+        'on-brand-orange': '#171717',
+        'primary': '#C45600',
+        'on-primary': '#060606',
+        'primary-container': '#FFEDE6',
+        'on-primary-container': '#783200',
+        'ink': '#171717',
+        'on-ink': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#171717',
+        'secondary': '#F5F5F5',
+        'on-secondary': '#171717',
+        'surface-muted': '#FAFAFA',
+        'on-surface-muted': '#525252',
+        'outline': '#E5E5E5',
+        'outline-strong': '#D4D4D4',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-secondary text-on-secondary font-body antialiased min-h-screen">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Persistent BizPrint Sidebar -->
+    <aside class="w-full lg:w-64 bg-ink text-on-ink shrink-0 flex flex-col justify-between p-gutter-lg lg:min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded bg-brand-orange text-on-brand-orange flex items-center justify-center">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="font-headline text-title-md text-on-ink" data-design-text-token="title-md">BIZPRINT</p>
+              <p class="font-label text-label-sm text-outline-strong" data-design-text-token="label-sm">Your Business, One Link.</p>
+            </div>
+          </div>
+          <span class="lg:hidden inline-flex items-center px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Admin</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navigasi Admin" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-gutter-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-brand-orange text-on-brand-orange font-label text-label-sm">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Dashboard</span>
+          </a>
+          <a href="#produk" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Produk</span>
+          </a>
+          <a href="#kategori" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="tags" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Kategori</span>
+          </a>
+          <a href="#pesanan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pesanan</span>
+          </a>
+          <a href="#pembayaran" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pembayaran</span>
+          </a>
+          <a href="#pelanggan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pelanggan</span>
+          </a>
+          <a href="../store-settings/StoreSettings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pengaturan Toko</span>
+          </a>
+          <a href="#profil-admin" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="user-cog" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Profil Admin</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="hidden lg:flex flex-col gap-gutter-sm pt-gutter-lg border-t border-on-surface-muted">
+        <a href="../public-store/PublicStore.html" class="flex items-center justify-between px-3 py-2 rounded bg-on-surface-muted text-on-ink font-label text-label-sm hover:opacity-90">
+          <span data-design-text-token="label-sm">Buka Toko Publik</span>
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+        </a>
+        <a href="../admin-login/AdminLogin.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-outline-strong hover:text-on-ink font-label text-label-sm">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span data-design-text-token="label-sm">Keluar</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 p-gutter-lg lg:p-gutter-xl max-w-7xl mx-auto w-full flex flex-col gap-gutter-lg">
+      <!-- Top Bar -->
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Ringkasan Bisnis</h1>
+          <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+            Data real-time dari database Supabase. Menampilkan nol saat belum ada transaksi.
+          </p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-surface border border-outline font-label text-label-sm text-on-surface" data-design-text-token="label-sm">
+            <i data-lucide="database" class="w-3.5 h-3.5 text-primary"></i>
+            Mode Database Langsung
+          </span>
+          <a href="../store-settings/StoreSettings.html" class="inline-flex items-center gap-gutter-xs px-4 py-2 rounded bg-ink text-on-ink font-label text-label-sm hover:opacity-90">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            <span data-design-text-token="label-sm">Atur Toko</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- 6 KPI Cards -->
+      <section aria-label="Metrik Utama" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Total Omzet</span>
+            <span class="w-9 h-9 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </span>
+          </header>
+          <div>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">Rp 0</p>
+            <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Belum ada pendapatan tercatat</p>
+          </div>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Pembayaran Terverifikasi</span>
+            <span class="w-9 h-9 rounded bg-success-container text-on-success-container flex items-center justify-center">
+              <i data-lucide="badge-check" class="w-4 h-4"></i>
+            </span>
+          </header>
+          <div>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">0</p>
+            <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Transaksi terkonfirmasi</p>
+          </div>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Jumlah Pesanan</span>
+            <span class="w-9 h-9 rounded bg-secondary text-on-secondary flex items-center justify-center">
+              <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            </span>
+          </header>
+          <div>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">0</p>
+            <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Total seluruh pesanan masuk</p>
+          </div>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Pesanan Baru</span>
+            <span class="w-9 h-9 rounded bg-primary-container text-on-primary-container flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </span>
+          </header>
+          <div>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">0</p>
+            <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Menunggu diproses pemilik</p>
+          </div>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Menunggu Pembayaran</span>
+            <span class="w-9 h-9 rounded bg-warning-container text-on-warning-container flex items-center justify-center">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </span>
+          </header>
+          <div>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">0</p>
+            <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Belum unggah bukti transfer</p>
+          </div>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Jumlah Produk Aktif</span>
+            <span class="w-9 h-9 rounded bg-secondary text-on-secondary flex items-center justify-center">
+              <i data-lucide="package-check" class="w-4 h-4"></i>
+            </span>
+          </header>
+          <div>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">0</p>
+            <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Fisik, digital, dan jasa aktif</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Sales Chart & Top Products -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg">
+        <!-- Modern Sales Chart Card -->
+        <article class="xl:col-span-8 bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+          <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Grafik Penjualan</h2>
+              <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">7 hari terakhir berdasarkan pembayaran terverifikasi</p>
+            </div>
+            <span class="inline-flex items-center px-3 py-1 rounded bg-secondary text-on-secondary font-mono text-mono-sm" data-design-text-token="mono-sm">Rp 0 / 7 Hari</span>
+          </header>
+
+          <!-- Clean Baseline Chart (Zero State) -->
+          <div class="w-full h-56 rounded bg-surface-muted border border-outline p-gutter-md flex flex-col justify-between">
+            <div class="flex-1 flex items-center justify-center text-center">
+              <div class="max-w-xs flex flex-col items-center gap-gutter-sm">
+                <span class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+                  <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                </span>
+                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Belum ada data penjualan</p>
+                <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Grafik otomatis terisi setelah pesanan pertama terverifikasi.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-gutter-sm pt-gutter-sm border-t border-outline text-center font-label text-label-sm text-on-surface-muted">
+              <span data-design-text-token="label-sm">Sen</span>
+              <span data-design-text-token="label-sm">Sel</span>
+              <span data-design-text-token="label-sm">Rab</span>
+              <span data-design-text-token="label-sm">Kam</span>
+              <span data-design-text-token="label-sm">Jum</span>
+              <span data-design-text-token="label-sm">Sab</span>
+              <span data-design-text-token="label-sm">Min</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Produk Terlaris -->
+        <article class="xl:col-span-4 bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Produk Terlaris</h2>
+            <i data-lucide="trending-up" class="w-4 h-4 text-primary"></i>
+          </header>
+
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded border border-outline">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-secondary border-b border-outline">
+                <tr>
+                  <th scope="col" class="px-3.5 py-2.5 font-label text-label-sm text-on-surface-muted">
+                    <span data-design-text-token="label-sm">Produk</span>
+                  </th>
+                  <th scope="col" class="px-3.5 py-2.5 font-label text-label-sm text-on-surface-muted text-right">
+                    <span data-design-text-token="label-sm">Terjual</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="2" class="px-4 py-8 text-center text-body-sm text-on-surface-muted">
+                    <span data-design-text-token="body-sm">Belum ada produk terjual.</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- Aktivitas Terbaru -->
+      <section class="bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between">
+          <div>
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Aktivitas Terbaru</h2>
+            <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Audit log autentikasi, perubahan pengaturan toko, dan pesanan</p>
+          </div>
+          <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">activity_logs</span>
+        </header>
+
+        <div class="rounded border border-outline bg-surface-muted p-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+              <i data-lucide="activity" class="w-5 h-5"></i>
+            </span>
+            <div>
+              <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Belum ada log aktivitas</p>
+              <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Setiap login admin dan pembaruan pengaturan toko akan tercatat di sini.</p>
+            </div>
+          </div>
+          <a href="../store-settings/StoreSettings.html" class="inline-flex items-center gap-gutter-xs px-4 py-2 rounded bg-brand-orange text-on-brand-orange font-label text-label-sm shrink-0">
+            <span data-design-text-token="label-sm">Lengkapi Profil Toko</span>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+
+
+</body></html>

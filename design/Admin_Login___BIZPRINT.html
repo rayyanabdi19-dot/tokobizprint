@@ -1,0 +1,293 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — BIZPRINT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="243df7d48b92445b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-orange': '#F97316',
+        'on-brand-orange': '#171717',
+        'primary': '#C45600',
+        'on-primary': '#060606',
+        'primary-container': '#FFEDE6',
+        'on-primary-container': '#783200',
+        'ink': '#171717',
+        'on-ink': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#171717',
+        'secondary': '#F5F5F5',
+        'on-secondary': '#171717',
+        'surface-muted': '#FAFAFA',
+        'on-surface-muted': '#525252',
+        'outline': '#E5E5E5',
+        'outline-strong': '#D4D4D4',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-secondary text-on-secondary font-body antialiased min-h-screen">
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+    <!-- Left Brand Column -->
+    <aside class="lg:col-span-5 bg-ink text-on-ink p-gutter-xl lg:p-section flex flex-col justify-between min-h-[260px] lg:min-h-screen">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-10 h-10 rounded bg-brand-orange text-on-brand-orange flex items-center justify-center font-display text-headline-md">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="font-headline text-title-md text-on-ink" data-design-text-token="title-md">BIZPRINT</p>
+          <p class="font-label text-label-sm text-outline-strong" data-design-text-token="label-sm">Your Business, One Link.</p>
+        </div>
+      </div>
+
+      <div class="my-gutter-xl lg:my-0 max-w-md">
+        <span class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm mb-gutter-md" data-design-text-token="label-sm">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          Portal Pemilik Tunggal
+        </span>
+        <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-ink text-balance mb-gutter-md" data-design-text-token="display-lg">
+          Kelola toko, pesanan, dan link bisnis Anda dalam satu kendali.
+        </h1>
+        <p class="text-body-md text-outline-strong text-pretty" data-design-text-token="body-md">
+          Akses dashboard BizPrint hanya tersedia untuk akun pemilik yang telah diotorisasi di Supabase Auth dengan proteksi Row Level Security.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-gutter-md text-body-sm text-outline-strong">
+        <span class="inline-flex items-center gap-gutter-xs" data-design-text-token="body-sm">
+          <i data-lucide="lock" class="w-4 h-4 text-brand-orange"></i>
+          RLS Aktif
+        </span>
+        <span class="inline-flex items-center gap-gutter-xs" data-design-text-token="body-sm">
+          <i data-lucide="database" class="w-4 h-4 text-brand-orange"></i>
+          Supabase Auth
+        </span>
+      </div>
+    </aside>
+
+    <!-- Right Auth Form Column -->
+    <main class="lg:col-span-7 flex items-center justify-center p-gutter-lg lg:p-section bg-secondary">
+      <div class="w-full max-w-md bg-surface text-on-surface rounded-lg border border-outline p-gutter-xl shadow-sm">
+        <!-- Login View -->
+        <section id="login-view">
+          <header class="mb-gutter-lg">
+            <h2 class="font-headline text-headline-lg text-on-surface mb-gutter-xs" data-design-text-token="headline-lg">Masuk ke Dashboard</h2>
+            <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+              Gunakan email dan kata sandi pemilik toko BizPrint.
+            </p>
+          </header>
+
+          <!-- Validation / Auth Error Banner -->
+          <div id="auth-error" hidden role="alert" class="mb-gutter-md p-gutter-md rounded bg-error-container text-on-error-container border border-error flex items-start gap-gutter-sm">
+            <i data-lucide="alert-circle" class="w-4 h-4 mt-0.5 shrink-0"></i>
+            <p id="auth-error-text" class="text-body-sm" data-design-text-token="body-sm">Email atau kata sandi tidak valid.</p>
+          </div>
+
+          <form id="login-form" class="flex flex-col gap-gutter-md" novalidate>
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Email Pemilik</span>
+              <div class="relative flex items-center">
+                <span aria-hidden="true" class="absolute left-3.5 text-on-surface-muted pointer-events-none">
+                  <i data-lucide="mail" class="w-4 h-4"></i>
+                </span>
+                <input id="login-email" type="email" required autocomplete="email" placeholder="owner@bizprint.id" class="w-full pl-10 pr-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md placeholder:text-on-surface-muted focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+              </div>
+            </label>
+
+            <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Password</span>
+                <button type="button" id="open-recovery-btn" class="font-label text-label-sm text-on-primary-container hover:underline">
+                  <span data-design-text-token="label-sm">Lupa password?</span>
+                </button>
+              </div>
+              <div class="relative flex items-center">
+                <span aria-hidden="true" class="absolute left-3.5 text-on-surface-muted pointer-events-none">
+                  <i data-lucide="key-round" class="w-4 h-4"></i>
+                </span>
+                <input id="login-password" type="password" required minlength="8" autocomplete="current-password" placeholder="Minimal 8 karakter" class="w-full pl-10 pr-11 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md placeholder:text-on-surface-muted focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+                <button type="button" id="toggle-password-btn" aria-label="Tampilkan atau sembunyikan password" class="absolute right-2.5 p-1.5 rounded text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+                  <i id="eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </label>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="mt-gutter-sm w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-brand-orange text-on-brand-orange font-label text-label-lg hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="log-in" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Masuk ke Dashboard</span>
+            </button>
+          </form>
+
+          <footer class="mt-gutter-lg pt-gutter-md border-t border-outline flex items-center justify-between text-body-sm text-on-surface-muted">
+            <span data-design-text-token="body-sm">Pendaftaran penjual baru dinonaktifkan.</span>
+            <a href="../public-store/PublicStore.html" class="font-label text-label-sm text-on-surface hover:underline">
+              <span data-design-text-token="label-sm">Lihat Toko</span>
+            </a>
+          </footer>
+        </section>
+
+        <!-- Password Recovery View -->
+        <section id="recovery-view" hidden>
+          <header class="mb-gutter-lg">
+            <button type="button" id="back-to-login-btn" class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-surface-muted hover:text-on-surface mb-gutter-md">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span data-design-text-token="label-sm">Kembali ke Login</span>
+            </button>
+            <h2 class="font-headline text-headline-lg text-on-surface mb-gutter-xs" data-design-text-token="headline-lg">Pemulihan Password</h2>
+            <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+              Masukkan email pemilik toko untuk menerima tautan atur ulang kata sandi dari Supabase Auth.
+            </p>
+          </header>
+
+          <div id="recovery-success" hidden role="status" class="mb-gutter-md p-gutter-md rounded bg-success-container text-on-success-container border border-success flex items-start gap-gutter-sm">
+            <i data-lucide="check-circle-2" class="w-4 h-4 mt-0.5 shrink-0"></i>
+            <p class="text-body-sm" data-design-text-token="body-sm">Jika email terdaftar sebagai pemilik, tautan pemulihan telah dikirim.</p>
+          </div>
+
+          <form id="recovery-form" class="flex flex-col gap-gutter-md" novalidate>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Email Pemilik</span>
+              <input id="recovery-email" type="email" required placeholder="owner@bizprint.id" class="w-full px-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md placeholder:text-on-surface-muted focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+            </label>
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-ink text-on-ink font-label text-label-lg hover:opacity-90 transition-colors duration-state-change ease-state-change">
+              <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Kirim Tautan Pemulihan</span>
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      const loginView = document.getElementById('login-view');
+      const recoveryView = document.getElementById('recovery-view');
+      const openRecoveryBtn = document.getElementById('open-recovery-btn');
+      const backToLoginBtn = document.getElementById('back-to-login-btn');
+      const togglePasswordBtn = document.getElementById('toggle-password-btn');
+      const passwordInput = document.getElementById('login-password');
+      const loginForm = document.getElementById('login-form');
+      const authError = document.getElementById('auth-error');
+      const authErrorText = document.getElementById('auth-error-text');
+      const recoveryForm = document.getElementById('recovery-form');
+      const recoverySuccess = document.getElementById('recovery-success');
+
+      togglePasswordBtn.addEventListener('click', () => {
+        const isPassword = passwordInput.type === 'password';
+        passwordInput.type = isPassword ? 'text' : 'password';
+      });
+
+      openRecoveryBtn.addEventListener('click', () => {
+        loginView.hidden = true;
+        recoveryView.hidden = false;
+      });
+
+      backToLoginBtn.addEventListener('click', () => {
+        recoveryView.hidden = true;
+        loginView.hidden = false;
+      });
+
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim();
+        const pass = passwordInput.value;
+        if (!email || !email.includes('@')) {
+          authErrorText.textContent = 'Masukkan alamat email yang valid.';
+          authError.hidden = false;
+          return;
+        }
+        if (pass.length < 8) {
+          authErrorText.textContent = 'Password minimal 8 karakter.';
+          authError.hidden = false;
+          return;
+        }
+        authError.hidden = true;
+      });
+
+      recoveryForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        recoverySuccess.hidden = false;
+      });
+    });
+  </script>
+
+
+</body></html>

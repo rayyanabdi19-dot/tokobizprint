@@ -1,0 +1,585 @@
+import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ClipboardCheck,
+  CreditCard,
+  Download,
+  ExternalLink,
+  FileText,
+  Link2,
+  MessageCircle,
+  Package,
+  Search,
+  Send,
+  UploadCloud,
+} from 'lucide-react';
+import {
+  ORDER_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
+  formatBytes,
+  formatDateTimeId,
+  formatRupiah,
+  formatWhatsAppLink,
+} from '../lib/constants';
+import {
+  downloadDeliverableFile,
+  fetchOrderDeliverables,
+  isSafeHttpUrl,
+  lookupOrderByCode,
+  submitPaymentProof,
+} from '../lib/storeService';
+import type { AppRoute, Order, OrderDeliverable, StoreSettings } from '../types';
+import { SafeImage } from './SafeImage';
+
+interface OrderStatusPageProps {
+  initialOrderCode?: string;
+  settings: StoreSettings;
+  onNavigate: (route: AppRoute) => void;
+}
+
+export function OrderStatusPage({
+  initialOrderCode,
+  settings,
+  onNavigate,
+}: OrderStatusPageProps) {
+  const [orderInput, setOrderInput] = useState(initialOrderCode || '');
+  const [order, setOrder] = useState<Order | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [lookupError, setLookupError] = useState('');
+
+  // Finished deliverable files state
+  const [deliverables, setDeliverables] = useState<OrderDeliverable[]>([]);
+  const [loadingDeliverables, setLoadingDeliverables] = useState(false);
+  const [deliverablesError, setDeliverablesError] = useState('');
+
+  // Proof submission state
+  const [senderName, setSenderName] = useState('');
+  const [bankName, setBankName] = useState(settings.bankName || 'Bank BCA');
+  const [referenceNote, setReferenceNote] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [submittingProof, setSubmittingProof] = useState(false);
+  const [proofError, setProofError] = useState('');
+  const [proofSuccess, setProofSuccess] = useState(false);
+
+  const loadDeliverables = async (code: string) => {
+    setLoadingDeliverables(true);
+    setDeliverablesError('');
+    try {
+      const files = await fetchOrderDeliverables(code);
+      setDeliverables(files);
+    } catch {
+      setDeliverablesError('Gagal memuat daftar file unduhan. Coba muat ulang halaman.');
+    } finally {
+      setLoadingDeliverables(false);
+    }
+  };
+
+  const runLookup = async (raw: string) => {
+    const code = raw.trim().toUpperCase();
+    setLookupError('');
+    setProofSuccess(false);
+    setDeliverables([]);
+    setDeliverablesError('');
+    if (!/^BZ-[A-Z0-9]{6}$/.test(code)) {
+      setOrder(null);
+      setLookupError('Format nomor pesanan harus BZ-XXXXXX (contoh: BZ-M9X2K1).');
+      return;
+    }
+    setSearching(true);
+    try {
+      const found = await lookupOrderByCode(code);
+      if (!found) {
+        setOrder(null);
+        setLookupError(`Pesanan dengan nomor ${code} tidak ditemukan.`);
+      } else {
+        setOrder(found);
+        setSenderName(found.customerName);
+        void loadDeliverables(found.orderCode);
+      }
+    } catch {
+      setLookupError('Gagal memeriksa status pesanan. Silakan coba lagi.');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  useEffect(() => {
+    if (initialOrderCode) {
+      setOrderInput(initialOrderCode);
+      void runLookup(initialOrderCode);
+    }
+  }, [initialOrderCode]);
+
+  const handleLookupSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void runLookup(orderInput);
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    setProofError('');
+    if (file && file.size > 5 * 1024 * 1024) {
+      setProofError('Ukuran berkas maksimal 5MB.');
+      e.target.value = '';
+      return;
+    }
+    setSelectedFile(file);
+  };
+
+  const handleProofSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setProofError('');
+    if (!order) return;
+    if (!senderName.trim()) {
+      setProofError('Masukkan nama pengirim transfer.');
+      return;
+    }
+    setSubmittingProof(true);
+    try {
+      await submitPaymentProof({
+        orderCode: order.orderCode,
+        method: 'Transfer Bank',
+        senderName: senderName.trim(),
+        bankName: bankName.trim(),
+        amount: order.totalAmount,
+        fileName: selectedFile?.name || 'konfirmasi-transfer-manual',
+        fileType: selectedFile?.type || 'text/plain',
+        fileSize: selectedFile?.size || 0,
+        referenceNote: referenceNote.trim(),
+      });
+      setOrder({ ...order, paymentStatus: 'pending_verification' });
+      setProofSuccess(true);
+      setSelectedFile(null);
+      setReferenceNote('');
+    } catch {
+      setProofError('Gagal mengirim bukti pembayaran. Silakan konfirmasi via WhatsApp.');
+    } finally {
+      setSubmittingProof(false);
+    }
+  };
+
+  const getStepState = (step: number): 'done' | 'active' | 'pending' => {
+    if (!order) return 'pending';
+    if (step === 1) return 'done';
+    if (step === 2) {
+      if (order.paymentStatus === 'verified') return 'done';
+      if (order.paymentStatus === 'pending_verification' || order.status === 'awaiting_payment')
+        return 'active';
+      return 'pending';
+    }
+    if (step === 3) {
+      if (order.status === 'completed') return 'done';
+      if (order.status === 'processing') return 'active';
+      return 'pending';
+    }
+    if (step === 4) {
+      return order.status === 'completed' ? 'done' : 'pending';
+    }
+    return 'pending';
+  };
+
+  const canUploadProof =
+    order && (order.paymentStatus === 'unpaid' || order.paymentStatus === 'rejected');
+
+  const waHref = formatWhatsAppLink(
+    settings.whatsapp,
+    order
+      ? `Halo ${settings.storeName}, saya ingin konfirmasi pembayaran untuk pesanan ${order.orderCode} senilai ${formatRupiah(order.totalAmount)}.`
+      : `Halo ${settings.storeName}, saya butuh bantuan pengecekan status pesanan.`
+  );
+
+  return (
+    <main className="flex-1 bg-secondary">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 lg:py-12 flex flex-col gap-6">
+        <button
+          type="button"
+          onClick={() => onNavigate({ page: 'store' })}
+          className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-on-surface-muted hover:text-on-surface cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>Kembali ke Toko</span>
+        </button>
+
+        {/* Order Lookup */}
+        <section className="bg-surface rounded-2xl border border-outline p-5 sm:p-8 flex flex-col gap-4">
+          <header>
+            <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Lacak Status Pesanan</h1>
+            <p className="text-xs sm:text-sm text-on-surface-muted mt-1">
+              Masukkan nomor pesanan Anda untuk melihat progres pesanan dan mengunggah bukti pembayaran.
+            </p>
+          </header>
+
+          <form onSubmit={handleLookupSubmit} className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              required
+              value={orderInput}
+              onChange={(e) => setOrderInput(e.target.value)}
+              placeholder="Contoh: BZ-M9X2K1"
+              className="flex-1 min-w-0 px-4 py-2.5 rounded-full sm:rounded-lg bg-secondary sm:bg-surface border border-outline sm:border-outline-strong font-mono text-base sm:text-sm uppercase text-on-surface focus:border-ink focus:bg-surface focus:ring-1 focus:ring-ink focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={searching}
+              className="inline-flex items-center justify-center gap-2 px-6 min-h-[44px] py-2.5 rounded-full sm:rounded-lg bg-brand-orange text-on-brand-orange text-sm font-bold hover:bg-brand-orange-hover disabled:opacity-60 whitespace-nowrap cursor-pointer active:scale-[0.98] transition-all"
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+              <span>{searching ? 'Mencari...' : 'Cek Status'}</span>
+            </button>
+          </form>
+
+          {lookupError && (
+            <p role="alert" className="text-sm text-error">
+              {lookupError}
+            </p>
+          )}
+        </section>
+
+        {/* Progress Tracker + Proof Upload */}
+        <section className="bg-surface rounded-2xl border border-outline p-5 sm:p-8 flex flex-col gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline">
+            <div>
+              <p className="text-xs font-medium text-on-surface-muted">Nomor Pesanan</p>
+              <p className="font-mono text-lg font-bold text-on-surface">
+                {order ? order.orderCode : 'Belum dipilih'}
+              </p>
+              {order?.createdAt && (
+                <p className="text-xs text-on-surface-muted mt-0.5">
+                  Dibuat {formatDateTimeId(order.createdAt)} · {order.customerName}
+                </p>
+              )}
+            </div>
+            <div className="text-left sm:text-right text-xs font-semibold">
+              <p
+                className={
+                  order?.status === 'completed' || order?.paymentStatus === 'verified'
+                    ? 'text-success'
+                    : order?.paymentStatus === 'rejected' || order?.status === 'cancelled'
+                    ? 'text-error'
+                    : 'text-warning'
+                }
+              >
+                {order
+                  ? `${ORDER_STATUS_LABELS[order.status]} · ${PAYMENT_STATUS_LABELS[order.paymentStatus]}`
+                  : 'Menunggu Pencarian'}
+              </p>
+              {order && (
+                <p className="font-mono text-sm text-on-surface mt-1 tabular-nums">
+                  {formatRupiah(order.totalAmount)}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Reference-inspired Connected Horizontal 4-Step Milestone Stepper */}
+          <div className="relative py-2">
+            <div className="grid grid-cols-4 items-start relative">
+              {[
+                { step: 1, title: 'Dibuat', sub: 'Tercatat', icon: ClipboardCheck },
+                { step: 2, title: 'Bayar', sub: 'Verifikasi', icon: CreditCard },
+                { step: 3, title: 'Proses', sub: 'Dikerjakan', icon: Package },
+                { step: 4, title: 'Selesai', sub: 'Siap / Kirim', icon: CheckCircle2 },
+              ].map((item, idx, arr) => {
+                const state = getStepState(item.step);
+                const nextState = idx < arr.length - 1 ? getStepState(arr[idx + 1].step) : 'pending';
+                const Icon = item.icon;
+                const lineActive = state === 'done' && (nextState === 'done' || nextState === 'active');
+
+                return (
+                  <div key={item.step} className="relative flex flex-col items-center text-center px-1">
+                    {idx < arr.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute top-[19px] left-1/2 w-full h-[3px] -z-0 transition-colors ${
+                          lineActive ? 'bg-brand-orange' : 'bg-outline'
+                        }`}
+                      />
+                    )}
+                    <span
+                      className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                        state === 'done'
+                          ? 'bg-brand-orange text-on-brand-orange shadow-[0_4px_12px_rgba(249,115,22,0.35)]'
+                          : state === 'active'
+                          ? 'bg-primary-container text-primary ring-2 ring-brand-orange ring-offset-2 ring-offset-surface'
+                          : 'bg-secondary text-on-surface-muted border border-outline'
+                      }`}
+                    >
+                      <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+                    </span>
+                    <span
+                      className={`text-xs font-bold mt-2 leading-tight ${
+                        state === 'pending' ? 'text-on-surface-muted' : 'text-on-surface'
+                      }`}
+                    >
+                      {item.title}
+                    </span>
+                    <span className="hidden sm:block text-[11px] text-on-surface-muted mt-0.5">
+                      {item.sub}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Item Breakdown when order found */}
+          {order && (
+            <div className="rounded-lg border border-outline bg-surface-muted p-4 text-sm">
+              <p className="text-xs font-semibold text-on-surface mb-2">Rincian Item</p>
+              <ul className="divide-y divide-outline">
+                {order.items.map((item, idx) => (
+                  <li key={`${item.productId}-${idx}`} className="py-2.5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 rounded-lg overflow-hidden bg-secondary border border-outline shrink-0">
+                        <SafeImage
+                          src={item.imageUrl}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-on-surface font-medium break-words">
+                          {item.name}
+                        </p>
+                        <p className="text-xs text-on-surface-muted">
+                          {item.quantity} × {formatRupiah(item.price)}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="font-mono text-on-surface tabular-nums shrink-0">
+                      {formatRupiah(item.price * item.quantity)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="pt-3 mt-1 border-t border-outline flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-on-surface-muted">
+                <span>
+                  Transfer ke: <strong className="text-on-surface">{settings.bankName}</strong>{' '}
+                  <span className="font-mono text-on-surface">{settings.bankAccountNumber}</span> a.n.{' '}
+                  {settings.bankAccountHolder}
+                </span>
+                {canUploadProof &&
+                  settings.paymentGatewayUrl &&
+                  isSafeHttpUrl(settings.paymentGatewayUrl) && (
+                    <a
+                      href={settings.paymentGatewayUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex w-full sm:w-fit items-center justify-center gap-1.5 px-3.5 min-h-[38px] rounded-lg bg-brand-orange text-on-brand-orange text-xs font-semibold hover:bg-brand-orange-hover whitespace-nowrap shrink-0"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Bayar Online</span>
+                    </a>
+                  )}
+              </div>
+            </div>
+          )}
+
+          {/* Customer Download Section for Finished Deliverables */}
+          {order && (
+            <div className="rounded-xl border border-outline bg-surface p-4 sm:p-5 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-semibold text-on-surface">
+                    File Hasil &amp; Unduhan
+                  </h2>
+                  <p className="text-xs text-on-surface-muted mt-0.5">
+                    Unduh dokumen, desain, atau hasil pekerjaan yang sudah selesai dikirim toko.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={loadingDeliverables}
+                  onClick={() => void loadDeliverables(order.orderCode)}
+                  className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  {loadingDeliverables ? 'Memuat...' : 'Segarkan'}
+                </button>
+              </div>
+
+              {deliverablesError && (
+                <p role="alert" className="text-xs text-error">
+                  {deliverablesError}
+                </p>
+              )}
+
+              {loadingDeliverables ? (
+                <div className="p-4 rounded-lg bg-surface-muted border border-outline text-xs text-on-surface-muted animate-pulse">
+                  Memeriksa file unduhan yang tersedia...
+                </div>
+              ) : deliverables.length === 0 ? (
+                <div className="p-4 rounded-lg bg-surface-muted border border-outline text-xs text-on-surface-muted">
+                  Belum ada file hasil yang tersedia. File akan muncul di sini setelah pesanan Anda selesai dikerjakan dan diunggah oleh pemilik toko.
+                </div>
+              ) : (
+                <ul className="divide-y divide-outline rounded-lg border border-outline overflow-hidden">
+                  {deliverables.map((item) => (
+                    <li
+                      key={item.id}
+                      className="p-3.5 sm:p-4 bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span className="w-10 h-10 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                          {item.kind === 'link' ? (
+                            <Link2 className="w-5 h-5" aria-hidden="true" />
+                          ) : (
+                            <FileText className="w-5 h-5" aria-hidden="true" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-on-surface break-words">
+                            {item.title}
+                          </p>
+                          <p className="text-xs text-on-surface-muted">
+                            {item.kind === 'link'
+                              ? 'Tautan Unduhan Eksternal'
+                              : `${item.fileName || 'File'} · ${formatBytes(item.fileSize)}`}{' '}
+                            · {formatDateTimeId(item.createdAt)}
+                          </p>
+                          {item.note && (
+                            <p className="text-xs text-on-surface mt-1 break-words">{item.note}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {item.kind === 'link' && item.downloadUrl && isSafeHttpUrl(item.downloadUrl) ? (
+                        <a
+                          href={item.downloadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-[42px] rounded-lg bg-brand-orange text-on-brand-orange text-xs font-semibold hover:bg-brand-orange-hover whitespace-nowrap shrink-0"
+                        >
+                          <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                          <span>Buka Tautan Unduh</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => downloadDeliverableFile(item)}
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-[42px] rounded-lg bg-brand-orange text-on-brand-orange text-xs font-semibold hover:bg-brand-orange-hover whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <Download className="w-4 h-4" aria-hidden="true" />
+                          <span>Unduh File</span>
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {/* Upload Proof Form */}
+          <form onSubmit={handleProofSubmit} className="pt-4 border-t border-outline flex flex-col gap-4">
+            <h2 className="text-lg font-semibold text-on-surface">Unggah Bukti Pembayaran</h2>
+
+            {proofSuccess && (
+              <div
+                role="status"
+                className="p-3.5 rounded-lg bg-success-container text-on-success-container border border-success text-sm flex items-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Konfirmasi pembayaran berhasil dikirim. Pemilik toko akan segera memverifikasi pesanan Anda.
+                </span>
+              </div>
+            )}
+
+            {proofError && (
+              <div
+                role="alert"
+                className="p-3.5 rounded-lg bg-error-container text-on-error-container border border-error text-sm"
+              >
+                {proofError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-on-surface">Nama Pengirim</span>
+                <input
+                  type="text"
+                  required
+                  disabled={!canUploadProof}
+                  value={senderName}
+                  onChange={(e) => setSenderName(e.target.value)}
+                  placeholder="Sesuai rekening pengirim"
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-strong text-sm bg-surface disabled:bg-secondary disabled:text-on-surface-muted"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-on-surface">Bank / Metode Transfer</span>
+                <input
+                  type="text"
+                  required
+                  disabled={!canUploadProof}
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  placeholder="BCA / Mandiri / QRIS"
+                  className="px-3.5 py-2.5 rounded-lg border border-outline-strong text-sm bg-surface disabled:bg-secondary disabled:text-on-surface-muted"
+                />
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-on-surface">Catatan Transfer (Opsional)</span>
+              <input
+                type="text"
+                disabled={!canUploadProof}
+                value={referenceNote}
+                onChange={(e) => setReferenceNote(e.target.value)}
+                placeholder="No. referensi atau waktu transfer"
+                className="px-3.5 py-2.5 rounded-lg border border-outline-strong text-sm bg-surface disabled:bg-secondary disabled:text-on-surface-muted"
+              />
+            </label>
+
+            <label
+              className={`flex items-center justify-between gap-3 px-4 py-4 rounded-lg border border-dashed ${
+                canUploadProof
+                  ? 'border-outline-strong bg-surface-muted cursor-pointer hover:border-ink'
+                  : 'border-outline bg-secondary/60 cursor-not-allowed opacity-70'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 text-sm text-on-surface-muted">
+                <UploadCloud className="w-5 h-5 text-primary shrink-0" aria-hidden="true" />
+                <span>
+                  {selectedFile
+                    ? `${selectedFile.name} (${Math.round(selectedFile.size / 1024)} KB)`
+                    : 'Pilih gambar atau PDF bukti transfer (maksimal 5MB)'}
+                </span>
+              </span>
+              <input
+                type="file"
+                disabled={!canUploadProof}
+                accept="image/png,image/jpeg,image/webp,application/pdf"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+            </label>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-on-surface hover:underline"
+              >
+                <MessageCircle className="w-4 h-4 text-success" aria-hidden="true" />
+                <span>Konfirmasi via WhatsApp</span>
+              </a>
+              <button
+                type="submit"
+                disabled={!canUploadProof || submittingProof}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-ink text-on-ink text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Send className="w-4 h-4" aria-hidden="true" />
+                <span>{submittingProof ? 'Mengirim...' : 'Kirim Bukti Pembayaran'}</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  );
+}

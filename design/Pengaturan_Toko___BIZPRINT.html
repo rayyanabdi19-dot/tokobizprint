@@ -1,0 +1,302 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengaturan Toko — BIZPRINT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="243df7d48b92445b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-orange': '#F97316',
+        'on-brand-orange': '#171717',
+        'primary': '#C45600',
+        'on-primary': '#060606',
+        'primary-container': '#FFEDE6',
+        'on-primary-container': '#783200',
+        'ink': '#171717',
+        'on-ink': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#171717',
+        'secondary': '#F5F5F5',
+        'on-secondary': '#171717',
+        'surface-muted': '#FAFAFA',
+        'on-surface-muted': '#525252',
+        'outline': '#E5E5E5',
+        'outline-strong': '#D4D4D4',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-secondary text-on-secondary font-body antialiased min-h-screen">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Persistent BizPrint Sidebar (Identical Shell) -->
+    <aside class="w-full lg:w-64 bg-ink text-on-ink shrink-0 flex flex-col justify-between p-gutter-lg lg:min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded bg-brand-orange text-on-brand-orange flex items-center justify-center">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="font-headline text-title-md text-on-ink" data-design-text-token="title-md">BIZPRINT</p>
+              <p class="font-label text-label-sm text-outline-strong" data-design-text-token="label-sm">Your Business, One Link.</p>
+            </div>
+          </div>
+          <span class="lg:hidden inline-flex items-center px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Admin</span>
+        </div>
+
+        <nav aria-label="Navigasi Admin" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-gutter-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Dashboard</span>
+          </a>
+          <a href="#produk" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Produk</span>
+          </a>
+          <a href="#kategori" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="tags" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Kategori</span>
+          </a>
+          <a href="#pesanan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pesanan</span>
+          </a>
+          <a href="#pembayaran" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pembayaran</span>
+          </a>
+          <a href="#pelanggan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pelanggan</span>
+          </a>
+          <a href="../store-settings/StoreSettings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-brand-orange text-on-brand-orange font-label text-label-sm">
+            <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Pengaturan Toko</span>
+          </a>
+          <a href="#profil-admin" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-outline-strong hover:bg-on-surface-muted hover:text-on-ink font-label text-label-sm transition-colors duration-state-change">
+            <i data-lucide="user-cog" class="w-4 h-4 shrink-0"></i>
+            <span data-design-text-token="label-sm">Profil Admin</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex flex-col gap-gutter-sm pt-gutter-lg border-t border-on-surface-muted">
+        <a href="../public-store/PublicStore.html" class="flex items-center justify-between px-3 py-2 rounded bg-on-surface-muted text-on-ink font-label text-label-sm hover:opacity-90">
+          <span data-design-text-token="label-sm">Buka Toko Publik</span>
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+        </a>
+        <a href="../admin-login/AdminLogin.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-outline-strong hover:text-on-ink font-label text-label-sm">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span data-design-text-token="label-sm">Keluar</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Settings Workspace -->
+    <main class="flex-1 p-gutter-lg lg:p-gutter-xl max-w-5xl mx-auto w-full flex flex-col gap-gutter-lg">
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Pengaturan Toko</h1>
+          <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+            Atur identitas toko tunggal BizPrint, kontak WhatsApp, jam operasional, dan warna tema.
+          </p>
+        </div>
+        <button id="save-settings-btn" type="submit" form="store-settings-form" class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded bg-brand-orange text-on-brand-orange font-label text-label-lg hover:opacity-95 transition-colors duration-state-change">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span data-design-text-token="label-lg">Simpan Pengaturan</span>
+        </button>
+      </header>
+
+      <div id="settings-saved-toast" hidden role="status" class="p-gutter-md rounded bg-success-container text-on-success-container border border-success flex items-center gap-gutter-sm">
+        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+        <p class="text-body-sm" data-design-text-token="body-sm">Pengaturan toko divalidasi dan siap disimpan ke tabel store_settings.</p>
+      </div>
+
+      <form id="store-settings-form" class="flex flex-col gap-gutter-lg">
+        <!-- Identitas & Visual -->
+        <section class="bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-on-surface pb-gutter-sm border-b border-outline" data-design-text-token="headline-md">Identitas &amp; Tampilan</h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Nama Toko</span>
+              <input type="text" value="BIZPRINT" required class="w-full px-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Warna Tema Utama</span>
+              <div class="flex items-center gap-gutter-sm">
+                <input id="theme-color-input" type="color" value="#F97316" class="w-11 h-10 p-1 rounded border border-outline-strong bg-surface cursor-pointer">
+                <input id="theme-color-hex" type="text" value="#F97316" readonly class="flex-1 px-3.5 py-2.5 rounded bg-secondary text-on-secondary border border-outline-strong font-mono text-mono-sm">
+              </div>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Logo Toko (Maks 2MB)</span>
+              <label class="flex items-center justify-between gap-gutter-sm px-4 py-3 rounded border border-dashed border-outline-strong bg-surface-muted cursor-pointer hover:border-ink">
+                <span class="flex items-center gap-gutter-sm text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                  <i data-lucide="image-plus" class="w-4 h-4 text-primary"></i>
+                  Unggah PNG, JPG, atau WebP
+                </span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only">
+              </label>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Banner Beranda (Maks 5MB)</span>
+              <label class="flex items-center justify-between gap-gutter-sm px-4 py-3 rounded border border-dashed border-outline-strong bg-surface-muted cursor-pointer hover:border-ink">
+                <span class="flex items-center gap-gutter-sm text-body-sm text-on-surface-muted" data-design-text-token="body-sm">
+                  <i data-lucide="upload" class="w-4 h-4 text-primary"></i>
+                  Rasio 16:6 disarankan
+                </span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only">
+              </label>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Deskripsi Toko</span>
+            <textarea rows="3" class="w-full px-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">Your Business, One Link. Solusi cetak, produk digital, dan layanan desain bisnis dalam satu tautan.</textarea>
+          </label>
+        </section>
+
+        <!-- Kontak & Operasional -->
+        <section class="bg-surface text-on-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-on-surface pb-gutter-sm border-b border-outline" data-design-text-token="headline-md">Kontak, Sosial Media &amp; Operasional</h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Nomor WhatsApp (Format 628...)</span>
+              <input type="tel" value="6281234567890" placeholder="6281234567890" class="w-full px-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Email Toko</span>
+              <input type="email" value="halo@bizprint.id" class="w-full px-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Instagram</span>
+              <input type="text" value="@bizprint.id" class="w-full px-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Facebook</span>
+              <input type="text" value="BizPrint Official" class="w-full px-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Jam Operasional</span>
+              <input type="text" value="Senin - Sabtu, 08:00 - 17:00 WIB" class="w-full px-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Alamat Toko</span>
+              <input type="text" value="Jl. Kemang Raya No. 18, Jakarta Selatan" class="w-full px-3.5 py-2.5 rounded bg-surface text-on-surface border border-outline-strong text-body-md focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+            </label>
+          </div>
+        </section>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      const colorInput = document.getElementById('theme-color-input');
+      const colorHex = document.getElementById('theme-color-hex');
+      const form = document.getElementById('store-settings-form');
+      const toast = document.getElementById('settings-saved-toast');
+
+      colorInput.addEventListener('input', () => {
+        colorHex.value = colorInput.value.toUpperCase();
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        toast.hidden = false;
+      });
+    });
+  </script>
+
+
+</body></html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keranjang &amp; Checkout — BIZPRINT</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="243df7d48b92445b===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-orange': '#F97316',
+        'on-brand-orange': '#171717',
+        'primary': '#C45600',
+        'on-primary': '#060606',
+        'primary-container': '#FFEDE6',
+        'on-primary-container': '#783200',
+        'ink': '#171717',
+        'on-ink': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#171717',
+        'secondary': '#F5F5F5',
+        'on-secondary': '#171717',
+        'surface-muted': '#FAFAFA',
+        'on-surface-muted': '#525252',
+        'outline': '#E5E5E5',
+        'outline-strong': '#D4D4D4',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-secondary text-on-secondary font-body antialiased min-h-screen flex flex-col">
+  <header class="sticky top-0 z-30 bg-surface border-b border-outline">
+    <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between">
+      <a href="../public-store/PublicStore.html" class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded bg-brand-orange text-on-brand-orange flex items-center justify-center">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">BIZPRINT</p>
+          <p class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Your Business, One Link.</p>
+        </div>
+      </a>
+      <a href="../public-store/PublicStore.html" class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-surface hover:underline">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span data-design-text-token="label-sm">Lanjut Belanja</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl mx-auto w-full px-gutter-lg py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+    <!-- Customer & Channel Form -->
+    <section class="lg:col-span-7 bg-surface rounded-md border border-outline p-gutter-lg shadow-sm flex flex-col gap-gutter-lg">
+      <header>
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Checkout Pesanan</h1>
+        <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Pilih checkout langsung di website atau kirim detail pesanan ke WhatsApp pemilik.</p>
+      </header>
+
+      <form id="checkout-form" class="flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Nama Lengkap</span>
+            <input type="text" required placeholder="Nama penerima" class="px-3.5 py-2.5 rounded border border-outline-strong text-body-md">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Nomor WhatsApp</span>
+            <input type="tel" required placeholder="0812xxxxxxxx" class="px-3.5 py-2.5 rounded border border-outline-strong text-body-md">
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Alamat Pengiriman / Catatan</span>
+          <textarea rows="3" placeholder="Alamat lengkap untuk produk fisik atau catatan desain untuk jasa" class="px-3.5 py-2.5 rounded border border-outline-strong text-body-md"></textarea>
+        </label>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Metode Checkout</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+            <label class="flex items-center gap-gutter-sm p-gutter-md rounded border border-outline-strong cursor-pointer hover:border-ink">
+              <input type="radio" name="channel" value="direct" checked class="text-primary">
+              <div>
+                <p class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Checkout Langsung</p>
+                <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Buat nomor pesanan &amp; bayar</p>
+              </div>
+            </label>
+            <label class="flex items-center gap-gutter-sm p-gutter-md rounded border border-outline-strong cursor-pointer hover:border-ink">
+              <input type="radio" name="channel" value="whatsapp" class="text-primary">
+              <div>
+                <p class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Via WhatsApp</p>
+                <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Kirim ringkasan ke WA pemilik</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="mt-gutter-sm w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-brand-orange text-on-brand-orange font-label text-label-lg hover:opacity-95">
+          <i data-lucide="check-circle" class="w-4 h-4"></i>
+          <span data-design-text-token="label-lg">Buat Pesanan Sekarang</span>
+        </button>
+      </form>
+
+      <div id="checkout-notice" hidden role="status" class="p-gutter-md rounded bg-success-container text-on-success-container border border-success text-body-sm">
+        Pesanan divalidasi dan siap dikirim ke endpoint checkout Supabase.
+      </div>
+    </section>
+
+    <!-- Order Summary -->
+    <aside class="lg:col-span-5 bg-surface rounded-md border border-outline p-gutter-lg shadow-sm h-fit flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-headline-md text-on-surface pb-gutter-sm border-b border-outline" data-design-text-token="headline-md">Ringkasan Keranjang</h2>
+      <div class="py-gutter-lg text-center flex flex-col items-center gap-gutter-xs">
+        <i data-lucide="shopping-bag" class="w-8 h-8 text-on-surface-muted"></i>
+        <p class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Keranjang Anda masih kosong.</p>
+      </div>
+      <div class="pt-gutter-md border-t border-outline flex items-center justify-between">
+        <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Total</span>
+        <span class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">Rp 0</span>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      document.getElementById('checkout-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.getElementById('checkout-notice').hidden = false;
+      });
+    });
+  </script>
+
+
+</body></html>

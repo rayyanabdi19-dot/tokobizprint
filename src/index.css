@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+:root {
+  --bizprint-accent: #F97316;
+  --bizprint-accent-hover: #EA580C;
+  --bizprint-accent-text: #171717;
+  --bizprint-primary: #C45600;
+  --bizprint-primary-container: #FFEDE6;
+  --bizprint-on-primary-container: #783200;
+}
+
+@theme {
+  --color-brand-orange: var(--bizprint-accent);
+  --color-brand-orange-hover: var(--bizprint-accent-hover);
+  --color-on-brand-orange: var(--bizprint-accent-text);
+  --color-primary: var(--bizprint-primary);
+  --color-on-primary: #060606;
+  --color-primary-container: var(--bizprint-primary-container);
+  --color-on-primary-container: var(--bizprint-on-primary-container);
+  --color-ink: #171717;
+  --color-on-ink: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #171717;
+  --color-secondary: #F5F5F5;
+  --color-on-secondary: #171717;
+  --color-surface-muted: #FAFAFA;
+  --color-on-surface-muted: #525252;
+  --color-outline: #E5E5E5;
+  --color-outline-strong: #D4D4D4;
+  --color-success: #15803D;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #14532D;
+  --color-warning: #B45309;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #78350F;
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFEDEA;
+  --color-on-error-container: #690005;
+
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-headline: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-title: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-label: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    color: var(--color-on-surface);
+    background-color: var(--color-surface);
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.pb-dock-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pb-dock-clearance {
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+/* Mobile storefront clearance: 56px bottom AdMob/Pangle banner + gap + 66px floating dock + bead clearance */
+.pb-ad-dock-clearance {
+  padding-bottom: calc(10.5rem + env(safe-area-inset-bottom));
+}
+
+.dock-above-ad {
+  bottom: calc(56px + env(safe-area-inset-bottom) + 12px);
+}
+
+/* Mobile Floating Glassmorphism Notch Dock */
+.glass-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(28, 28, 30, 0.72) 0%,
+    rgba(18, 18, 20, 0.66) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 18px 40px -8px rgba(0, 0, 0, 0.34),
+    0 4px 12px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.glass-sheet {
+  background: linear-gradient(
+    180deg,
+    rgba(28, 28, 30, 0.86) 0%,
+    rgba(16, 16, 18, 0.9) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 -16px 48px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+@keyframes dock-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dock-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-dock-sheet {
+  animation: dock-sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-dock-backdrop {
+  animation: dock-backdrop-in 0.24s ease-out both;
+}
+
+.dock-ease {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+

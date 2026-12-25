@@ -1,0 +1,6 @@
+{
+  "name": "BIZPRINT",
+  "description": "Your Business, One Link. Platform katalog produk fisik, digital, jasa, checkout langsung, pelacakan pesanan, dan dashboard admin untuk BIZPRINT.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

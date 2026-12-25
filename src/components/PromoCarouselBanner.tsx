@@ -1,0 +1,344 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import {
+  buildCarouselSlidesFromFeed,
+  buildFallbackSlides,
+  getSlideThumbnailUrl,
+  type PromoSlide,
+} from '../lib/carouselConfig';
+import {
+  CREATOR_CONFIG,
+  fetchLatestYouTubeVideos,
+} from '../lib/creatorConfig';
+import { isSafeHttpUrl } from '../lib/storeService';
+
+interface PromoCarouselBannerProps {
+  /** Opsional: kirim slide manual jika ingin menimpa data otomatis. */
+  slides?: PromoSlide[];
+  onSlideAction?: (slide: PromoSlide) => void;
+  className?: string;
+}
+
+function YouTubeMark({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z" />
+    </svg>
+  );
+}
+
+function TikTokMark({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1Z" />
+    </svg>
+  );
+}
+
+const AUTOPLAY_INTERVAL_MS = 4000;
+const SWIPE_THRESHOLD_PX = 38;
+
+export function PromoCarouselBanner({
+  slides: customSlides,
+  onSlideAction,
+  className = '',
+}: PromoCarouselBannerProps) {
+  const [liveSlides, setLiveSlides] = useState<PromoSlide[]>(() => buildFallbackSlides());
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [tiktokCoverIdx, setTiktokCoverIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
+
+  const dragStartXRef = useRef<number | null>(null);
+  const dragDeltaRef = useRef(0);
+  const didSwipeRef = useRef(false);
+
+  const slides = useMemo(
+    () => (customSlides && customSlides.length > 0 ? customSlides : liveSlides),
+    [customSlides, liveSlides]
+  );
+
+  // Tarik 2 video terbaru dari feed RSS YouTube (di-cache 1 jam di sessionStorage)
+  useEffect(() => {
+    if (customSlides && customSlides.length > 0) return;
+    let cancelled = false;
+    void fetchLatestYouTubeVideos(CREATOR_CONFIG.youtubeChannelId, 2).then((videos) => {
+      if (cancelled || videos.length === 0) return;
+      setLiveSlides(buildCarouselSlidesFromFeed(videos));
+      setActiveIndex(0);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [customSlides]);
+
+  const count = slides.length;
+
+  const goTo = useCallback(
+    (idx: number) => {
+      if (count === 0) return;
+      setActiveIndex(((idx % count) + count) % count);
+    },
+    [count]
+  );
+
+  // Auto-play slide & rotasi cover TikTok tiap 4 detik
+  useEffect(() => {
+    if (count <= 1 || paused) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => {
+        const next = (prev + 1) % count;
+        if (slides[next]?.platform === 'tiktok') {
+          setTiktokCoverIdx((c) => c + 1);
+        }
+        return next;
+      });
+    }, AUTOPLAY_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [count, paused, slides]);
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    setPaused(true);
+    dragStartXRef.current = e.clientX;
+    dragDeltaRef.current = 0;
+    didSwipeRef.current = false;
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragStartXRef.current === null) return;
+    dragDeltaRef.current = e.clientX - dragStartXRef.current;
+    if (Math.abs(dragDeltaRef.current) > 10) {
+      didSwipeRef.current = true;
+    }
+  };
+
+  const handlePointerEnd = () => {
+    if (dragStartXRef.current !== null) {
+      if (dragDeltaRef.current <= -SWIPE_THRESHOLD_PX) {
+        goTo(activeIndex + 1);
+      } else if (dragDeltaRef.current >= SWIPE_THRESHOLD_PX) {
+        goTo(activeIndex - 1);
+      }
+    }
+    dragStartXRef.current = null;
+    dragDeltaRef.current = 0;
+    setPaused(false);
+  };
+
+  if (count === 0) return null;
+
+  return (
+    <section
+      aria-label="Banner Video YouTube dan TikTok"
+      className={`w-full print:hidden ${className}`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <div
+        className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#171717] via-[#222225] to-[#1A1A1D] border border-outline-strong/40 shadow-[0_8px_22px_rgba(23,23,23,0.12)] select-none touch-pan-y"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+      >
+        {/* Track Slide */}
+        <div
+          className="flex transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ transform: `translate3d(-${activeIndex * 100}%, 0, 0)` }}
+        >
+          {slides.map((slide) => {
+            const thumb = getSlideThumbnailUrl(slide, tiktokCoverIdx);
+            const safeUrl = isSafeHttpUrl(slide.url) ? slide.url : '#';
+            const isYoutube = slide.platform === 'youtube';
+            const isTiktok = slide.platform === 'tiktok';
+            const thumbKey = `${slide.id}-${thumb}`;
+            const thumbFailed = Boolean(brokenThumbs[thumbKey]);
+            const showAvatar = Boolean(isTiktok && slide.avatarUrl && !brokenAvatars[slide.id]);
+
+            return (
+              <a
+                key={slide.id}
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                draggable={false}
+                onClick={(e) => {
+                  if (didSwipeRef.current) {
+                    e.preventDefault();
+                    didSwipeRef.current = false;
+                    return;
+                  }
+                  onSlideAction?.(slide);
+                }}
+                className="group w-full shrink-0 h-[116px] md:h-[144px] flex items-center gap-3 md:gap-5 px-3.5 md:px-6 py-2.5 md:py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-inset"
+              >
+                {/* Sisi Kiri (65% lebar): Badge, Avatar kreator (TikTok), Judul maks 2 baris, CTA */}
+                <div className="w-[65%] h-full flex flex-col justify-between min-w-0 py-0.5">
+                  <div className="flex flex-col gap-1 md:gap-1.5 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {showAvatar && (
+                        <img
+                          src={slide.avatarUrl}
+                          alt={CREATOR_CONFIG.tiktokHandle}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setBrokenAvatars((prev) => ({ ...prev, [slide.id]: true }))
+                          }
+                          className="w-5 h-5 md:w-6 md:h-6 rounded-full object-cover ring-1 ring-white/40 shrink-0"
+                        />
+                      )}
+                      <span
+                        className={`inline-flex items-center gap-1 text-[10px] md:text-[11px] font-bold tracking-wide leading-none truncate ${
+                          isYoutube
+                            ? 'text-[#FF4E45]'
+                            : isTiktok
+                            ? 'text-white'
+                            : 'text-brand-orange'
+                        }`}
+                      >
+                        {isYoutube ? (
+                          <YouTubeMark className="w-3.5 h-3.5 shrink-0" />
+                        ) : isTiktok ? (
+                          <TikTokMark className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="truncate">{slide.badgeText}</span>
+                      </span>
+                    </div>
+
+                    <p className="text-[13px] md:text-lg font-bold text-white leading-snug line-clamp-2 group-hover:text-white/90">
+                      {slide.title}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`inline-flex w-fit items-center gap-1.5 px-3 md:px-4 h-[28px] md:h-[32px] rounded-full text-[11px] md:text-xs font-bold whitespace-nowrap shrink-0 transition-transform group-active:scale-95 ${
+                      isYoutube
+                        ? 'bg-[#CC0000] text-white group-hover:bg-[#E00000]'
+                        : isTiktok
+                        ? 'bg-white text-ink group-hover:bg-white/90'
+                        : 'bg-brand-orange text-on-brand-orange group-hover:bg-brand-orange-hover'
+                    }`}
+                  >
+                    <span>{slide.ctaLabel}</span>
+                  </span>
+                </div>
+
+                {/* Sisi Kanan (35% lebar): Thumbnail rounded-lg + Play overlay */}
+                <div className="w-[35%] h-full flex items-center justify-end min-w-0 pb-2.5 md:pb-1">
+                  <div className="relative w-full h-full max-w-[190px] rounded-lg overflow-hidden bg-white/10 border border-white/12 shrink-0">
+                    {!thumbFailed && thumb ? (
+                      <img
+                        src={thumb}
+                        alt={slide.title}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setBrokenThumbs((prev) => ({ ...prev, [thumbKey]: true }))
+                        }
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-white/12 to-white/5 text-white/75">
+                        {isYoutube ? (
+                          <YouTubeMark className="w-6 h-6 text-[#FF4E45]" />
+                        ) : isTiktok ? (
+                          <TikTokMark className="w-6 h-6 text-white" />
+                        ) : (
+                          <Play className="w-6 h-6" aria-hidden="true" />
+                        )}
+                      </div>
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-black/22 group-hover:bg-black/14 transition-colors flex items-center justify-center"
+                    >
+                      <span className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-black/50 backdrop-blur-[2px] border border-white/40 flex items-center justify-center text-white transition-transform duration-200 group-hover:scale-110">
+                        <Play
+                          className="w-3.5 h-3.5 md:w-4 md:h-4 fill-white ml-0.5"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+
+        {/* Tombol Panah Halus (khusus desktop) */}
+        {count > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="Slide sebelumnya"
+              onClick={(e) => {
+                e.stopPropagation();
+                goTo(activeIndex - 1);
+              }}
+              className="hidden md:inline-flex items-center justify-center w-7 h-7 rounded-full bg-black/45 hover:bg-black/70 text-white/90 absolute left-2 top-1/2 -translate-y-1/2 transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Slide berikutnya"
+              onClick={(e) => {
+                e.stopPropagation();
+                goTo(activeIndex + 1);
+              }}
+              className="hidden md:inline-flex items-center justify-center w-7 h-7 rounded-full bg-black/45 hover:bg-black/70 text-white/90 absolute right-2 top-1/2 -translate-y-1/2 transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </>
+        )}
+
+        {/* Indikator Titik (Dots) */}
+        {count > 1 && (
+          <div className="absolute bottom-1.5 md:bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+            {slides.map((s, idx) => {
+              const active = idx === activeIndex;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-label={`Lihat slide ${idx + 1}: ${s.badgeText}`}
+                  aria-current={active ? 'true' : undefined}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goTo(idx);
+                  }}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    active ? 'w-5 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/65'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
