@@ -22,31 +22,37 @@ function createDb(): Firestore {
       timeoutSeconds: 20,
     },
   };
+  const canUsePersistentCache =
+    typeof window !== 'undefined' && typeof window.indexedDB !== 'undefined';
+
+  if (canUsePersistentCache) {
+    try {
+      return initializeFirestore(
+        app,
+        {
+          ...transportSettings,
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager(),
+          }),
+        },
+        databaseId
+      );
+    } catch {
+      // Fall back safely when Firestore was already initialized or IndexedDB is unavailable
+    }
+  }
 
   try {
     return initializeFirestore(
       app,
       {
         ...transportSettings,
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
+        localCache: memoryLocalCache(),
       },
       databaseId
     );
   } catch {
-    try {
-      return initializeFirestore(
-        app,
-        {
-          ...transportSettings,
-          localCache: memoryLocalCache(),
-        },
-        databaseId
-      );
-    } catch {
-      return getFirestore(app, databaseId);
-    }
+    return getFirestore(app, databaseId);
   }
 }
 
@@ -89,11 +95,27 @@ export function isTransientFirestoreError(error: unknown): boolean {
     typeof error === 'object' && error !== null && 'code' in error
       ? String((error as { code?: unknown }).code || '').toLowerCase()
       : '';
-  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  let msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+
+  // Unwrap JSON-formatted errors thrown by handleFirestoreError
+  if (msg.startsWith('{') && msg.includes('"error"')) {
+    try {
+      const parsed = JSON.parse(error instanceof Error ? error.message : String(error)) as {
+        error?: unknown;
+      };
+      if (typeof parsed.error === 'string') {
+        msg = parsed.error.toLowerCase();
+      }
+    } catch {
+      // Keep original message text
+    }
+  }
+
   return (
     code === 'unavailable' ||
     code === 'deadline-exceeded' ||
     msg.includes('unavailable') ||
+    msg.includes('deadline-exceeded') ||
     msg.includes('the client is offline') ||
     msg.includes('failed to fetch') ||
     msg.includes('network')

@@ -288,69 +288,87 @@ function BizPrintApp() {
   }, []);
 
   // Boot Firestore connection check & public storefront data (SWR: silent refresh if cached)
-  const refreshPublicData = useCallback(async (options?: { silent?: boolean; retry?: number }) => {
-    const attempt = options?.retry ?? 0;
-    if (!options?.silent && attempt === 0) {
-      setLoadingPublic(true);
-    }
-    if (attempt === 0) {
-      setPublicError('');
-    }
-
-    try {
-      const [sRes, pRes, cRes, bRes] = await Promise.allSettled([
-        fetchStoreSettings(),
-        fetchActiveProducts(),
-        fetchCategories(),
-        fetchHeroBanners(),
-      ]);
-
-      const nextSettings = sRes.status === 'fulfilled' ? sRes.value : null;
-      const nextProducts = pRes.status === 'fulfilled' ? pRes.value : null;
-      const nextCategories = cRes.status === 'fulfilled' ? cRes.value : null;
-      const nextBanners = bRes.status === 'fulfilled' ? bRes.value : null;
-
-      if (nextSettings) setSettings(nextSettings);
-      if (nextProducts) setPublicProducts(nextProducts);
-      if (nextCategories) setCategories(nextCategories);
-      if (nextBanners) setHeroBanners(nextBanners);
-
-      if (nextSettings && nextProducts && nextCategories) {
-        savePublicCache(nextSettings, nextProducts, nextCategories);
+  const refreshPublicData = useCallback(
+    async (options?: { silent?: boolean; retry?: number; isCancelled?: () => boolean }) => {
+      const attempt = options?.retry ?? 0;
+      const isCancelled = options?.isCancelled ?? (() => false);
+      if (!options?.silent && attempt === 0) {
+        setLoadingPublic(true);
       }
-
-      const criticalFailures = [sRes, pRes, cRes].filter(
-        (r): r is PromiseRejectedResult => r.status === 'rejected'
-      );
-
-      if (criticalFailures.length > 0) {
-        const hasTransient = criticalFailures.some((f) => isTransientFirestoreError(f.reason));
-        if (hasTransient && attempt < 1) {
-          await new Promise((resolve) => window.setTimeout(resolve, 1500));
-          await refreshPublicData({ silent: true, retry: attempt + 1 });
-          return;
-        }
-
-        if (import.meta.env.DEV) {
-          console.error('Public data fetch failed:', criticalFailures[0].reason);
-        }
-        const allFailed = criticalFailures.length === 3;
-        if (!options?.silent && allFailed) {
-          setPublicError(
-            'Koneksi ke database sedang terganggu. Periksa internet Anda lalu coba muat ulang.'
-          );
-        }
-      }
-    } finally {
       if (attempt === 0) {
-        setLoadingPublic(false);
+        setPublicError('');
       }
-    }
-  }, []);
+
+      try {
+        const [sRes, pRes, cRes, bRes] = await Promise.allSettled([
+          fetchStoreSettings(),
+          fetchActiveProducts(),
+          fetchCategories(),
+          fetchHeroBanners(),
+        ]);
+
+        if (isCancelled()) return;
+
+        const nextSettings = sRes.status === 'fulfilled' ? sRes.value : null;
+        const nextProducts = pRes.status === 'fulfilled' ? pRes.value : null;
+        const nextCategories = cRes.status === 'fulfilled' ? cRes.value : null;
+        const nextBanners = bRes.status === 'fulfilled' ? bRes.value : null;
+
+        if (nextSettings) setSettings(nextSettings);
+        if (nextProducts) setPublicProducts(nextProducts);
+        if (nextCategories) setCategories(nextCategories);
+        if (nextBanners) setHeroBanners(nextBanners);
+
+        if (nextSettings && nextProducts && nextCategories) {
+          savePublicCache(nextSettings, nextProducts, nextCategories);
+        }
+
+        const criticalFailures = [sRes, pRes, cRes].filter(
+          (r): r is PromiseRejectedResult => r.status === 'rejected'
+        );
+
+        if (criticalFailures.length > 0) {
+          const hasTransient = criticalFailures.some((f) => isTransientFirestoreError(f.reason));
+          if (hasTransient && attempt < 1) {
+            await new Promise((resolve) => window.setTimeout(resolve, 1500));
+            if (isCancelled()) return;
+            await refreshPublicData({
+              silent: options?.silent,
+              retry: attempt + 1,
+              isCancelled,
+            });
+            return;
+          }
+
+          if (import.meta.env.DEV) {
+            console.error('Public data fetch failed:', criticalFailures[0].reason);
+          }
+          const allFailed = criticalFailures.length === 3;
+          if (!options?.silent && allFailed) {
+            setPublicError(
+              'Koneksi ke database sedang terganggu. Periksa internet Anda lalu coba muat ulang.'
+            );
+          }
+        }
+      } finally {
+        if (attempt === 0 && !isCancelled()) {
+          setLoadingPublic(false);
+        }
+      }
+    },
+    []
+  );
 
   useEffect(() => {
+    let cancelled = false;
     void testConnection();
-    void refreshPublicData({ silent: Boolean(initialCache) });
+    void refreshPublicData({
+      silent: Boolean(initialCache),
+      isCancelled: () => cancelled,
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [refreshPublicData, initialCache]);
 
   useEffect(() => {
