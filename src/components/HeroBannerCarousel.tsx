@@ -202,21 +202,19 @@ export function HeroBannerCarousel({
               }
             : undefined
         }
-        className={`w-full rounded-2xl overflow-hidden border border-outline bg-surface shadow-[0_8px_22px_rgba(23,23,23,0.08)] ${
+        className={`w-full rounded-[20px] md:rounded-2xl p-1.5 md:p-0 neu-mobile-raised md:border md:border-outline md:bg-surface md:shadow-[0_8px_22px_rgba(23,23,23,0.08)] ${
           onBannerClick ? 'cursor-pointer hover:shadow-[0_14px_34px_rgba(23,23,23,0.12)] transition-shadow' : ''
         }`}
       >
-        <SafeImage
-          src={single.imageUrl}
-          alt={single.altText || `Banner ${storeName}`}
-          className={
-            variant === 'mobile'
-              ? 'w-full h-auto block object-contain'
-              : 'w-full h-auto max-h-[520px] object-contain mx-auto block'
-          }
-          fallbackLabel={storeName}
-          priority
-        />
+        <div className="w-full aspect-[8/3] rounded-[14px] md:rounded-2xl overflow-hidden bg-secondary">
+          <SafeImage
+            src={single.imageUrl}
+            alt={single.altText || `Banner ${storeName}`}
+            className="w-full h-full object-cover object-center block"
+            fallbackLabel={storeName}
+            priority
+          />
+        </div>
       </div>
     );
   }
@@ -240,61 +238,59 @@ export function HeroBannerCarousel({
       onPointerLeave={() => {
         if (isDragging) handlePointerEnd();
       }}
-      className={`group relative w-full rounded-2xl overflow-hidden border border-outline bg-surface shadow-[0_10px_28px_rgba(23,23,23,0.08)] select-none touch-pan-y ${
+      className={`group relative w-full rounded-[20px] md:rounded-2xl p-1.5 md:p-0 neu-mobile-raised md:border md:border-outline md:bg-surface md:shadow-[0_10px_28px_rgba(23,23,23,0.08)] select-none touch-pan-y ${
         isDragging ? 'cursor-grabbing' : onBannerClick ? 'cursor-pointer' : 'cursor-grab'
       }`}
     >
-      {/* Smooth GPU-composited Slide Track */}
-      <div
-        className={`flex will-change-transform ${
-          isDragging
-            ? 'transition-none'
-            : 'transition-transform duration-[620ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-        }`}
-        style={{ transform: trackTransform }}
-      >
-        {effectiveSlides.map((slide, idx) => {
-          const isActive = idx === activeIndex;
-          return (
-            <div
-              key={slide.id}
-              aria-hidden={!isActive}
-              onClick={() => {
-                if (didSwipeRef.current) {
-                  didSwipeRef.current = false;
-                  return;
-                }
-                onBannerClick?.();
-              }}
-              className={`w-full shrink-0 flex items-center justify-center bg-surface overflow-hidden ${
-                variant === 'mobile'
-                  ? 'aspect-[8/3] min-h-[136px]'
-                  : 'aspect-[8/3] max-h-[500px]'
-              }`}
-            >
-              <SafeImage
-                src={slide.imageUrl}
-                alt={slide.altText || `Banner ${storeName} ${idx + 1}`}
-                fallbackLabel={storeName}
-                priority={idx === 0}
-                className={`w-full h-full object-contain block transition-[transform,opacity] duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none ${
-                  isActive || isDragging
-                    ? 'opacity-100 scale-100'
-                    : 'opacity-70 scale-[0.985]'
-                }`}
-              />
-            </div>
-          );
-        })}
-      </div>
+      {/* Inner Clipped Frame matching exact 8:3 banner ratio */}
+      <div className="relative w-full aspect-[8/3] rounded-[14px] md:rounded-2xl overflow-hidden bg-secondary">
+        {/* Smooth GPU-composited Slide Track */}
+        <div
+          className={`flex h-full will-change-transform ${
+            isDragging
+              ? 'transition-none'
+              : 'transition-transform duration-[620ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+          }`}
+          style={{ transform: trackTransform }}
+        >
+          {effectiveSlides.map((slide, idx) => {
+            const isActive = idx === activeIndex;
+            return (
+              <div
+                key={slide.id}
+                aria-hidden={!isActive}
+                onClick={() => {
+                  if (didSwipeRef.current) {
+                    didSwipeRef.current = false;
+                    return;
+                  }
+                  onBannerClick?.();
+                }}
+                className="w-full h-full shrink-0 overflow-hidden bg-secondary"
+              >
+                <SafeImage
+                  src={slide.imageUrl}
+                  alt={slide.altText || `Banner ${storeName} ${idx + 1}`}
+                  fallbackLabel={storeName}
+                  priority={idx === 0}
+                  className={`w-full h-full object-cover object-center block transition-[transform,opacity] duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none ${
+                    isActive || isDragging
+                      ? 'opacity-100 scale-100'
+                      : 'opacity-75 scale-[1.01]'
+                  }`}
+                />
+              </div>
+            );
+          })}
+        </div>
 
-      {/* Counter Badge (compact top-right indicator) */}
-      <span
-        aria-hidden="true"
-        className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-sm text-white font-mono text-[10px] font-semibold tabular-nums pointer-events-none"
-      >
-        {activeIndex + 1}/{count}
-      </span>
+        {/* Counter Badge (compact top-right indicator) */}
+        <span
+          aria-hidden="true"
+          className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-sm text-white font-mono text-[10px] font-semibold tabular-nums pointer-events-none"
+        >
+          {activeIndex + 1}/{count}
+        </span>
 
       {/* Prev / Next Arrow Buttons (desktop hover-polished, always accessible) */}
       <button
@@ -351,6 +347,7 @@ export function HeroBannerCarousel({
             </button>
           );
         })}
+      </div>
       </div>
     </div>
   );

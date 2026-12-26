@@ -89,8 +89,8 @@ export function PublicStorePage({
 
   return (
     <main className="flex-1 bg-surface">
-      {/* Mobile Promo Hero Banner Carousel (< md) — Full uncropped banners */}
-      <section className="md:hidden px-4 pt-3 pb-2 flex flex-col gap-3.5">
+      {/* Mobile Promo Hero Banner Carousel (< md) — Soft Neumorphism surface */}
+      <section className="md:hidden neu-mobile-canvas px-4 pt-4 pb-3 flex flex-col gap-4">
         <HeroBannerCarousel
           slides={heroBanners}
           fallbackBannerUrl={settings.bannerUrl || BIZPRINT_IMAGES.heroStudio}
@@ -98,27 +98,33 @@ export function PublicStorePage({
           variant="mobile"
         />
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() =>
               document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' })
             }
-            className="flex-1 inline-flex items-center justify-center gap-2 px-5 min-h-[42px] rounded-full bg-brand-orange text-on-brand-orange text-xs font-bold hover:bg-brand-orange-hover active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer shadow-sm"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-5 min-h-[46px] rounded-full bg-white text-[#171717] text-xs font-bold whitespace-nowrap cursor-pointer shadow-[5px_5px_12px_rgba(163,177,198,0.52),-5px_-5px_12px_rgba(255,255,255,0.95)] dark:shadow-[5px_5px_14px_rgba(10,12,16,0.72),-4px_-4px_10px_rgba(48,53,66,0.45)] active:scale-[0.98] transition-all"
           >
             <Grid className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Jelajahi Katalog</span>
+            <span>Katalog</span>
           </button>
-          <a
-            href={waHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Konsultasi via WhatsApp"
-            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] rounded-full bg-surface text-on-surface border border-outline-strong text-xs font-semibold hover:bg-secondary transition-colors shrink-0"
+          <button
+            type="button"
+            aria-label="Cari produk di katalog"
+            onClick={() => {
+              const input = document.getElementById('katalog-search') as HTMLInputElement | null;
+              if (input) {
+                input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => input.focus(), 220);
+              } else {
+                document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' });
+              }
+            }}
+            className="w-[46px] h-[46px] rounded-full neu-mobile-btn inline-flex items-center justify-center text-on-surface shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
           >
-            <MessageCircle className="w-4 h-4 text-success" aria-hidden="true" />
-            <span>WhatsApp</span>
-          </a>
+            <Search className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
 
         {/* Mobile Circular Category Carousel */}
@@ -137,14 +143,14 @@ export function PublicStorePage({
               Lihat semua
             </button>
           </div>
-          <div className="flex items-start gap-3.5 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4">
+          <div className="flex items-start gap-3.5 overflow-x-auto no-scrollbar py-2.5 -mx-4 px-4">
             {[
               {
                 key: 'all',
                 label: 'Semua',
                 active: typeFilter === 'all' && categoryFilter === 'all',
                 icon: Sparkles,
-                tint: 'bg-primary-container text-primary',
+                tint: 'text-primary',
                 onClick: () => {
                   setTypeFilter('all');
                   setCategoryFilter('all');
@@ -155,7 +161,7 @@ export function PublicStorePage({
                 label: 'Fisik',
                 active: typeFilter === 'physical' && categoryFilter === 'all',
                 icon: Package,
-                tint: 'bg-secondary text-on-surface',
+                tint: 'text-on-surface',
                 onClick: () => {
                   setTypeFilter('physical');
                   setCategoryFilter('all');
@@ -166,7 +172,7 @@ export function PublicStorePage({
                 label: 'Digital',
                 active: typeFilter === 'digital' && categoryFilter === 'all',
                 icon: FileDown,
-                tint: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
+                tint: 'text-sky-600 dark:text-sky-300',
                 onClick: () => {
                   setTypeFilter('digital');
                   setCategoryFilter('all');
@@ -177,7 +183,7 @@ export function PublicStorePage({
                 label: 'Jasa',
                 active: typeFilter === 'service' && categoryFilter === 'all',
                 icon: Briefcase,
-                tint: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+                tint: 'text-emerald-600 dark:text-emerald-300',
                 onClick: () => {
                   setTypeFilter('service');
                   setCategoryFilter('all');
@@ -191,8 +197,8 @@ export function PublicStorePage({
                   active: categoryFilter === cat.id,
                   icon: isRentalCat ? Shirt : Tag,
                   tint: isRentalCat
-                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                    : 'bg-secondary text-on-surface',
+                    ? 'text-amber-600 dark:text-amber-300'
+                    : 'text-on-surface',
                   onClick: () => {
                     setTypeFilter('all');
                     setCategoryFilter(cat.id);
@@ -206,15 +212,12 @@ export function PublicStorePage({
                   key={item.key}
                   type="button"
                   onClick={item.onClick}
-                  className="flex flex-col items-center gap-1.5 shrink-0 w-[64px] cursor-pointer active:scale-95 transition-transform"
+                  className="flex flex-col items-center gap-2 shrink-0 w-[66px] cursor-pointer active:scale-95 transition-transform"
                 >
                   <span
-                    className={`w-14 h-14 rounded-full flex items-center justify-center transition-all ${
-                      item.tint
-                    } ${
-                      item.active
-                        ? 'ring-2 ring-brand-orange ring-offset-2 ring-offset-surface shadow-sm'
-                        : 'border border-outline/80'
+                    data-active={item.active ? 'true' : 'false'}
+                    className={`w-14 h-14 rounded-full flex items-center justify-center neu-mobile-circle ${
+                      item.active ? 'text-primary' : item.tint
                     }`}
                   >
                     <Icon className="w-6 h-6" aria-hidden="true" />
@@ -383,7 +386,7 @@ export function PublicStorePage({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari produk atau sewa baju..."
-                className="w-full pl-10 pr-4 py-2.5 md:py-2 rounded-full md:rounded-lg bg-secondary md:bg-surface border border-outline md:border-outline-strong text-sm text-on-surface placeholder:text-on-surface-muted focus:border-ink focus:bg-surface focus:outline-none focus:ring-1 focus:ring-ink"
+                className="w-full pl-10 pr-4 py-3 md:py-2 rounded-full md:rounded-lg neu-mobile-pressed md:bg-surface md:border md:border-outline-strong text-sm text-on-surface placeholder:text-on-surface-muted md:focus:border-ink md:focus:bg-surface focus:outline-none md:focus:ring-1 md:focus:ring-ink"
               />
             </div>
           </div>
@@ -428,13 +431,13 @@ export function PublicStorePage({
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="rounded-xl border border-outline bg-surface-muted overflow-hidden animate-pulse"
+                  className="rounded-2xl neu-mobile-card md:rounded-xl md:border md:border-outline md:bg-surface-muted overflow-hidden animate-pulse"
                 >
-                  <div className="aspect-[4/3] bg-outline/60" />
+                  <div className="aspect-[4/3] bg-outline/50" />
                   <div className="p-5 flex flex-col gap-3">
-                    <div className="h-3 w-24 bg-outline rounded" />
-                    <div className="h-5 w-3/4 bg-outline rounded" />
-                    <div className="h-4 w-1/3 bg-outline rounded" />
+                    <div className="h-3 w-24 bg-outline/70 rounded" />
+                    <div className="h-5 w-3/4 bg-outline/70 rounded" />
+                    <div className="h-4 w-1/3 bg-outline/70 rounded" />
                   </div>
                 </div>
               ))}
@@ -442,7 +445,7 @@ export function PublicStorePage({
           ) : error ? (
             <div
               role="alert"
-              className="rounded-xl border border-error bg-error-container text-on-error-container p-8 sm:p-10 text-center flex flex-col items-center gap-3"
+              className="rounded-2xl neu-mobile-pressed md:rounded-xl md:border md:border-error md:bg-error-container text-on-error-container p-8 sm:p-10 text-center flex flex-col items-center gap-3"
             >
               <h3 className="text-base font-semibold">Katalog gagal dimuat</h3>
               <p className="text-sm max-w-md">{error}</p>
@@ -450,15 +453,15 @@ export function PublicStorePage({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="mt-1 inline-flex items-center justify-center px-5 min-h-[42px] rounded-lg bg-ink text-on-ink text-sm font-semibold hover:opacity-90 cursor-pointer"
+                  className="mt-1 inline-flex items-center justify-center px-5 min-h-[42px] rounded-full md:rounded-lg neu-mobile-btn md:bg-ink text-on-surface md:text-on-ink text-sm font-semibold hover:opacity-90 cursor-pointer"
                 >
                   Coba Muat Ulang
                 </button>
               )}
             </div>
           ) : products.length === 0 ? (
-            <div className="rounded-xl border border-outline bg-surface-muted p-10 sm:p-14 text-center flex flex-col items-center gap-3">
-              <span className="w-12 h-12 rounded-full bg-secondary text-on-secondary flex items-center justify-center">
+            <div className="rounded-2xl neu-mobile-raised md:rounded-xl md:border md:border-outline md:bg-surface-muted p-10 sm:p-14 text-center flex flex-col items-center gap-3">
+              <span className="w-12 h-12 rounded-full neu-mobile-pressed md:bg-secondary text-on-secondary flex items-center justify-center">
                 <Store className="w-6 h-6" aria-hidden="true" />
               </span>
               <h3 className="text-base font-semibold text-on-surface">
@@ -470,13 +473,13 @@ export function PublicStorePage({
               <button
                 type="button"
                 onClick={() => onNavigate({ page: 'admin-login' })}
-                className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-ink text-on-ink text-sm font-medium hover:opacity-90 transition-opacity cursor-pointer"
+                className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-full md:rounded-lg neu-mobile-btn md:bg-ink text-on-surface md:text-on-ink text-sm font-medium hover:opacity-90 transition-opacity cursor-pointer"
               >
                 <span>Buka Portal Admin</span>
               </button>
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="rounded-xl border border-outline bg-surface-muted p-10 text-center flex flex-col items-center gap-2">
+            <div className="rounded-2xl neu-mobile-raised md:rounded-xl md:border md:border-outline md:bg-surface-muted p-10 text-center flex flex-col items-center gap-2">
               <p className="text-base font-semibold text-on-surface">Produk tidak ditemukan</p>
               <p className="text-sm text-on-surface-muted">
                 Coba ubah filter tipe, kategori, atau kata kunci pencarian Anda.
@@ -488,13 +491,13 @@ export function PublicStorePage({
                   setCategoryFilter('all');
                   setSearchQuery('');
                 }}
-                className="mt-2 px-4 py-2 rounded-lg border border-outline-strong bg-surface text-sm font-medium text-on-surface hover:bg-secondary cursor-pointer"
+                className="mt-2 px-4 py-2 rounded-full md:rounded-lg neu-mobile-btn md:border md:border-outline-strong md:bg-surface text-sm font-medium text-on-surface hover:bg-secondary cursor-pointer"
               >
                 Reset Filter
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
               {filteredProducts.map((product) => {
                 const discountPct = getDiscountPercent(product.price, product.compareAtPrice);
                 const ratingVal = product.rating && product.rating > 0 ? product.rating : 0;
@@ -505,13 +508,14 @@ export function PublicStorePage({
                 return (
                   <article
                     key={product.id}
-                    className="group rounded-2xl border border-outline bg-surface overflow-hidden flex flex-col min-w-0 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(23,23,23,0.08)] hover:border-outline-strong"
+                    className="group rounded-[20px] md:rounded-2xl neu-mobile-card md:border md:border-outline md:bg-surface overflow-hidden flex flex-col min-w-0 md:transition-all md:duration-200 md:hover:-translate-y-0.5 md:hover:shadow-[0_12px_30px_rgba(23,23,23,0.08)] md:hover:border-outline-strong"
                   >
                     <button
                       type="button"
                       onClick={() => onNavigate({ page: 'product', productId: product.id })}
-                      className="relative block w-full aspect-[4/3] bg-secondary overflow-hidden text-left cursor-pointer"
+                      className="relative block w-full aspect-[4/3] p-1.5 md:p-0 bg-transparent md:bg-secondary overflow-hidden text-left cursor-pointer"
                     >
+                      <span className="relative block w-full h-full rounded-[14px] md:rounded-none overflow-hidden">
                       <SafeImage
                         src={product.imageUrl}
                         alt={product.name}
@@ -537,6 +541,7 @@ export function PublicStorePage({
                           </span>
                         </span>
                       )}
+                      </span>
                     </button>
 
                     <div className="p-3 sm:p-5 flex-1 flex flex-col gap-1.5 sm:gap-2.5">
@@ -626,10 +631,10 @@ export function PublicStorePage({
                           }
                           onClick={() => onQuickAdd(product)}
                           disabled={isRental && !rentalAvailable}
-                          className={`inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-auto sm:px-3.5 sm:min-h-[38px] rounded-full sm:rounded-lg text-xs font-semibold transition-all active:scale-95 whitespace-nowrap shrink-0 ${
+                          className={`inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3.5 sm:min-h-[38px] rounded-full sm:rounded-lg text-xs font-semibold transition-all active:scale-95 whitespace-nowrap shrink-0 ${
                             isRental && !rentalAvailable
-                              ? 'bg-secondary text-on-surface-muted border border-outline cursor-not-allowed'
-                              : 'bg-brand-orange text-on-brand-orange hover:bg-brand-orange-hover cursor-pointer shadow-sm sm:shadow-none'
+                              ? 'neu-mobile-pressed md:bg-secondary text-on-surface-muted md:border md:border-outline cursor-not-allowed'
+                              : 'neu-mobile-accent md:bg-brand-orange md:text-on-brand-orange md:hover:bg-brand-orange-hover cursor-pointer md:shadow-none'
                           }`}
                         >
                           <Plus className="w-4 h-4 sm:hidden" aria-hidden="true" />
@@ -667,7 +672,7 @@ export function PublicStorePage({
       </div>
 
       {/* Storefront Footer */}
-      <footer className="bg-ink text-on-ink">
+      <footer className="bg-ink text-on-ink rounded-t-3xl md:rounded-none mt-2 md:mt-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-5 text-sm text-outline-strong">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>

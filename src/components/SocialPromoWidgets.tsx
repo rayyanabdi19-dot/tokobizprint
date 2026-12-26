@@ -80,11 +80,8 @@ export function SocialShowcaseSection({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-outline">
           <div>
             <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-on-surface">
-              Etalase Video &amp; Kanal Resmi
+              Video &amp; Kanal Resmi
             </h2>
-            <p className="text-xs sm:text-sm text-on-surface-muted mt-0.5">
-              Tonton review produk, inspirasi sewa kostum, dan update terbaru langsung dari kanal resmi kami.
-            </p>
           </div>
           <p className="text-xs font-medium text-on-surface-muted shrink-0">
             TikTok {TIKTOK_HANDLE} · YouTube Resmi
@@ -93,7 +90,7 @@ export function SocialShowcaseSection({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* YouTube Channel Showcase Card */}
-          <article className="rounded-2xl border border-outline bg-surface overflow-hidden flex flex-col">
+          <article className="rounded-[20px] md:rounded-2xl neu-mobile-card md:border md:border-outline md:bg-surface overflow-hidden flex flex-col">
             <div className="relative aspect-video bg-ink overflow-hidden flex items-center justify-center">
               {showYoutubeEmbed ? (
                 <iframe
@@ -149,7 +146,7 @@ export function SocialShowcaseSection({
           </article>
 
           {/* TikTok Showcase Card */}
-          <article className="rounded-2xl border border-outline bg-surface overflow-hidden flex flex-col">
+          <article className="rounded-[20px] md:rounded-2xl neu-mobile-card md:border md:border-outline md:bg-surface overflow-hidden flex flex-col">
             <div className="relative aspect-video bg-ink overflow-hidden flex items-center justify-center">
               {showTiktokEmbed ? (
                 <iframe

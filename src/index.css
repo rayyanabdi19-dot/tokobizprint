@@ -392,3 +392,172 @@ html.dark .liquid-toggle-btn {
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
+/* ==========================================================================
+   Mobile Neumorphism (Soft UI) Design System — strictly scoped < 768px
+   Leaves desktop (md+ / lg+) layout and Liquid Glass Admin Sidebar untouched
+   ========================================================================== */
+:root {
+  --neu-bg: #ECF0F3;
+  --neu-surface: #ECF0F3;
+  --neu-shadow-dark: rgba(163, 177, 198, 0.58);
+  --neu-shadow-light: rgba(255, 255, 255, 0.94);
+  --neu-inset-dark: rgba(163, 177, 198, 0.52);
+  --neu-inset-light: rgba(255, 255, 255, 0.92);
+  --neu-rim: rgba(255, 255, 255, 0.65);
+}
+
+html.dark {
+  --neu-bg: #1E2128;
+  --neu-surface: #1E2128;
+  --neu-shadow-dark: rgba(10, 12, 16, 0.72);
+  --neu-shadow-light: rgba(48, 53, 66, 0.55);
+  --neu-inset-dark: rgba(10, 12, 16, 0.7);
+  --neu-inset-light: rgba(52, 57, 70, 0.45);
+  --neu-rim: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 767px) {
+  .neu-mobile-root {
+    --bizprint-surface: var(--neu-bg);
+    --bizprint-secondary: var(--neu-bg);
+    --bizprint-surface-muted: var(--neu-bg);
+    background-color: var(--neu-bg) !important;
+  }
+
+  .neu-mobile-canvas {
+    background-color: var(--neu-bg);
+  }
+
+  .neu-mobile-header {
+    background: var(--neu-bg);
+    border-bottom: 1px solid rgba(163, 177, 198, 0.22);
+    box-shadow: 0 6px 16px -6px var(--neu-shadow-dark);
+  }
+
+  html.dark .neu-mobile-header {
+    background: var(--neu-bg);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 8px 18px -6px var(--neu-shadow-dark);
+  }
+
+  .neu-mobile-raised {
+    background-color: var(--neu-surface);
+    border-color: transparent !important;
+    box-shadow:
+      8px 8px 16px var(--neu-shadow-dark),
+      -8px -8px 16px var(--neu-shadow-light),
+      inset 1px 1px 0 var(--neu-rim);
+  }
+
+  .neu-mobile-raised-sm {
+    background-color: var(--neu-surface);
+    border-color: transparent !important;
+    box-shadow:
+      4px 4px 9px var(--neu-shadow-dark),
+      -4px -4px 9px var(--neu-shadow-light),
+      inset 1px 1px 0 var(--neu-rim);
+  }
+
+  .neu-mobile-card {
+    background-color: var(--neu-surface);
+    border-color: transparent !important;
+    border-radius: 20px;
+    box-shadow:
+      6px 6px 14px var(--neu-shadow-dark),
+      -6px -6px 14px var(--neu-shadow-light),
+      inset 1px 1px 0 var(--neu-rim);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+  }
+
+  .neu-mobile-card:active {
+    transform: scale(0.985);
+    box-shadow:
+      3px 3px 8px var(--neu-shadow-dark),
+      -3px -3px 8px var(--neu-shadow-light),
+      inset 1px 1px 0 var(--neu-rim);
+  }
+
+  .neu-mobile-pressed {
+    background-color: var(--neu-surface) !important;
+    border-color: transparent !important;
+    box-shadow:
+      inset 4px 4px 8px var(--neu-inset-dark),
+      inset -4px -4px 8px var(--neu-inset-light);
+    transition: box-shadow 180ms ease;
+  }
+
+  .neu-mobile-pressed:focus,
+  .neu-mobile-pressed:focus-visible {
+    box-shadow:
+      inset 5px 5px 10px var(--neu-inset-dark),
+      inset -5px -5px 10px var(--neu-inset-light),
+      0 0 0 2px rgba(249, 115, 22, 0.45);
+  }
+
+  .neu-mobile-btn {
+    background-color: var(--neu-surface);
+    border-color: transparent !important;
+    box-shadow:
+      5px 5px 10px var(--neu-shadow-dark),
+      -5px -5px 10px var(--neu-shadow-light),
+      inset 1px 1px 0 var(--neu-rim);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+  }
+
+  .neu-mobile-btn:active {
+    transform: scale(0.96);
+    box-shadow:
+      inset 3px 3px 6px var(--neu-inset-dark),
+      inset -3px -3px 6px var(--neu-inset-light);
+  }
+
+  .neu-mobile-accent {
+    background: linear-gradient(145deg, #FB923C 0%, #EA580C 100%);
+    border-color: transparent !important;
+    color: #171717;
+    box-shadow:
+      5px 5px 12px rgba(234, 88, 12, 0.34),
+      -4px -4px 10px var(--neu-shadow-light),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+  }
+
+  .neu-mobile-accent:active {
+    transform: scale(0.96);
+    box-shadow:
+      inset 3px 3px 7px rgba(154, 52, 18, 0.42),
+      inset -2px -2px 5px rgba(255, 200, 150, 0.35);
+  }
+
+  .neu-mobile-circle {
+    border-color: transparent !important;
+    background-color: var(--neu-surface);
+    box-shadow:
+      5px 5px 11px var(--neu-shadow-dark),
+      -5px -5px 11px var(--neu-shadow-light),
+      inset 1px 1px 0 var(--neu-rim);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+  }
+
+  .neu-mobile-circle[data-active='true'] {
+    box-shadow:
+      inset 4px 4px 8px var(--neu-inset-dark),
+      inset -4px -4px 8px var(--neu-inset-light),
+      0 0 0 2px rgba(249, 115, 22, 0.85);
+  }
+
+  .neu-mobile-fab {
+    background-color: var(--neu-surface);
+    border-color: transparent !important;
+    box-shadow:
+      6px 6px 14px var(--neu-shadow-dark),
+      -5px -5px 12px var(--neu-shadow-light),
+      inset 1px 1px 0 var(--neu-rim);
+  }
+
+  .neu-mobile-fab:active {
+    box-shadow:
+      inset 3px 3px 7px var(--neu-inset-dark),
+      inset -3px -3px 7px var(--neu-inset-light);
+  }
+}

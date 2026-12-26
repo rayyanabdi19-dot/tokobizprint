@@ -241,7 +241,7 @@ export function FloatingWaCsButton({ settings, hidden = false }: FloatingWaCsBut
             }
           : { touchAction: 'none' }
       }
-      className={`print:hidden fixed z-40 group inline-flex items-center gap-2 rounded-full bg-surface text-on-surface border border-outline shadow-[0_10px_28px_-6px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_32px_-6px_rgba(0,0,0,0.65)] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
+      className={`print:hidden fixed z-40 group inline-flex items-center gap-2 rounded-full neu-mobile-fab md:bg-surface text-on-surface md:border md:border-outline md:shadow-[0_10px_28px_-6px_rgba(15,23,42,0.22)] md:dark:shadow-[0_14px_32px_-6px_rgba(0,0,0,0.65)] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
         isPositioned ? '' : fallbackClass
       } ${
         isDragging ? 'cursor-grabbing shadow-[0_18px_36px_-8px_rgba(15,23,42,0.3)]' : 'cursor-grab hover:shadow-[0_14px_32px_-6px_rgba(22,163,74,0.28)] active:scale-[0.98]'

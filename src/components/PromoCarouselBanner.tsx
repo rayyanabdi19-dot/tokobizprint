@@ -230,7 +230,7 @@ export function PromoCarouselBanner({
     >
       <div
         ref={viewportRef}
-        className={`relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#171717] via-[#222225] to-[#1A1A1D] border border-outline-strong/40 shadow-[0_8px_22px_rgba(23,23,23,0.12)] select-none touch-pan-y ${
+        className={`relative rounded-[20px] md:rounded-2xl overflow-hidden bg-gradient-to-r from-[#171717] via-[#222225] to-[#1A1A1D] border border-outline-strong/40 shadow-[8px_8px_18px_rgba(163,177,198,0.5),-6px_-6px_14px_rgba(255,255,255,0.85)] dark:shadow-[8px_8px_18px_rgba(10,12,16,0.72),-6px_-6px_14px_rgba(48,53,66,0.5)] md:shadow-[0_8px_22px_rgba(23,23,23,0.12)] select-none touch-pan-y ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab md:cursor-auto'
         }`}
         onPointerDown={handlePointerDown}
@@ -341,9 +341,9 @@ export function PromoCarouselBanner({
                 </div>
 
                 {/* Sisi Kanan (35% lebar): Thumbnail rounded-lg + Play overlay dengan depth scaling */}
-                <div className="w-[35%] h-full flex items-center justify-end min-w-0 pb-2.5 md:pb-1">
+                <div className="w-[35%] h-full flex items-center justify-end min-w-0 pb-2 md:pb-0">
                   <div
-                    className={`relative w-full h-full max-w-[190px] rounded-lg overflow-hidden bg-white/10 border border-white/12 shrink-0 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    className={`relative w-full max-w-[190px] aspect-[16/10] max-h-full rounded-lg overflow-hidden bg-white/10 border border-white/12 shrink-0 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isActive || isDragging ? 'scale-100 opacity-100' : 'scale-[0.93] opacity-65'
                     }`}
                   >

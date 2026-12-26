@@ -372,8 +372,8 @@ export function LiquidNotchDock({
             WebkitBackdropFilter: 'blur(24px) saturate(185%)',
             backdropFilter: 'blur(24px) saturate(185%)',
             background: isLight
-              ? 'linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 250, 252, 0.96) 100%)'
-              : 'linear-gradient(180deg, rgba(28, 28, 32, 0.72) 0%, rgba(16, 16, 19, 0.78) 100%)',
+              ? 'linear-gradient(180deg, rgba(236, 240, 243, 0.9) 0%, rgba(232, 237, 241, 0.95) 100%)'
+              : 'linear-gradient(180deg, rgba(30, 33, 40, 0.84) 0%, rgba(24, 27, 33, 0.92) 100%)',
           }}
         />
 
@@ -385,22 +385,22 @@ export function LiquidNotchDock({
           className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
           style={{
             filter: isLight
-              ? 'drop-shadow(0 10px 28px rgba(23, 23, 23, 0.13))'
-              : 'drop-shadow(0 16px 34px rgba(0, 0, 0, 0.34))',
+              ? 'drop-shadow(0 10px 22px rgba(163, 177, 198, 0.65)) drop-shadow(0 -4px 12px rgba(255, 255, 255, 0.9))'
+              : 'drop-shadow(0 14px 28px rgba(10, 12, 16, 0.72)) drop-shadow(0 -4px 10px rgba(48, 53, 66, 0.42))',
           }}
           aria-hidden="true"
         >
           <defs>
             <linearGradient id={`liquid-rim-${ariaLabel.replace(/\s+/g, '')}`} x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor={isLight ? 'rgba(23,23,23,0.1)' : 'rgba(255,255,255,0.34)'} />
-              <stop offset="50%" stopColor={isLight ? 'rgba(23,23,23,0.06)' : 'rgba(255,255,255,0.12)'} />
-              <stop offset="100%" stopColor={isLight ? 'rgba(23,23,23,0.08)' : 'rgba(255,255,255,0.06)'} />
+              <stop offset="0%" stopColor={isLight ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.16)'} />
+              <stop offset="50%" stopColor={isLight ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.06)'} />
+              <stop offset="100%" stopColor={isLight ? 'rgba(163,177,198,0.4)' : 'rgba(0,0,0,0.22)'} />
             </linearGradient>
           </defs>
           <path
             ref={svgPathRef}
             d={initialPath}
-            fill={isLight ? 'rgba(255, 255, 255, 0.45)' : 'rgba(20, 20, 24, 0.16)'}
+            fill={isLight ? 'rgba(236, 240, 243, 0.62)' : 'rgba(30, 33, 40, 0.28)'}
             stroke={`url(#liquid-rim-${ariaLabel.replace(/\s+/g, '')})`}
             strokeWidth="1.25"
           />

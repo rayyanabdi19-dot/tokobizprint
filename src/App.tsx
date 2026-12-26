@@ -637,7 +637,7 @@ function BizPrintApp() {
   const hasActiveOverlay = activeOverlay !== 'none';
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface pb-dock-clearance md:pb-0">
+    <div className="min-h-screen flex flex-col bg-surface neu-mobile-root text-on-surface pb-dock-clearance md:pb-0">
       <StoreHeader
         settings={settings}
         route={route}

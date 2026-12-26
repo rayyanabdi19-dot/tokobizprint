@@ -1,4 +1,4 @@
-import { Grid, Home, Layers, MessageCircle, Moon, PackageSearch, Play, Search, ShoppingCart, Shield, Sun } from 'lucide-react';
+import { Grid, Home, Layers, MessageCircle, Moon, PackageSearch, Play, ShoppingCart, Shield, Sun } from 'lucide-react';
 import { isSafeDisplayImageUrl } from '../lib/imageUtils';
 import type { AppRoute, StoreSettings } from '../types';
 import { LiquidNotchDock, type LiquidDockItem } from './LiquidNotchDock';
@@ -113,7 +113,7 @@ export function StoreHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-surface/92 backdrop-blur-xl border-b border-outline/80 md:border-outline w-full print:hidden">
+      <header className="sticky top-0 z-30 neu-mobile-header md:bg-surface/92 md:backdrop-blur-xl md:border-b md:border-outline w-full print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-6">
           {/* Zone 1: Brand Title */}
           <button
@@ -127,10 +127,10 @@ export function StoreHeader({
                 alt={settings.storeName}
                 decoding="async"
                 referrerPolicy="no-referrer"
-                className="w-9 h-9 md:w-8 md:h-8 rounded-full md:rounded object-contain bg-secondary p-0.5 border border-outline shrink-0"
+                className="w-9 h-9 md:w-8 md:h-8 rounded-full md:rounded object-contain bg-secondary neu-mobile-raised-sm p-0.5 md:border md:border-outline shrink-0"
               />
             ) : (
-              <span className="w-9 h-9 md:w-8 md:h-8 rounded-full md:rounded bg-brand-orange text-on-brand-orange flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 md:w-8 md:h-8 rounded-full md:rounded bg-brand-orange neu-mobile-accent text-on-brand-orange flex items-center justify-center shrink-0">
                 <Layers className="w-4 h-4" aria-hidden="true" />
               </span>
             )}
@@ -214,7 +214,7 @@ export function StoreHeader({
               aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
               title={isDark ? 'Mode Terang' : 'Mode Gelap'}
               aria-pressed={isDark}
-              className="inline-flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full md:rounded-lg bg-secondary border border-outline text-on-surface hover:bg-outline/60 active:scale-95 transition-all cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full md:rounded-lg neu-mobile-btn md:bg-secondary md:border md:border-outline text-on-surface hover:bg-outline/60 active:scale-95 transition-all cursor-pointer shrink-0"
             >
               {isDark ? (
                 <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
@@ -226,19 +226,11 @@ export function StoreHeader({
               type="button"
               onClick={onOpenSocialPromo}
               aria-label="Follow TikTok & Subscribe YouTube"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[36px] sm:min-h-[38px] rounded-full bg-primary-container text-primary border border-brand-orange/30 text-[11px] sm:text-xs font-bold hover:bg-brand-orange hover:text-on-brand-orange transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[36px] sm:min-h-[38px] rounded-full neu-mobile-btn md:bg-primary-container text-primary md:border md:border-brand-orange/30 text-[11px] sm:text-xs font-bold hover:bg-brand-orange hover:text-on-brand-orange transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
               <span className="hidden xl:inline">Follow &amp; Subscribe</span>
               <span className="xl:hidden">Follow</span>
-            </button>
-            <button
-              type="button"
-              aria-label="Cari produk di katalog"
-              onClick={() => scrollToCatalog(true)}
-              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-secondary border border-outline text-on-surface hover:bg-outline/60 transition-colors cursor-pointer shrink-0"
-            >
-              <Search className="w-4 h-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -258,7 +250,7 @@ export function StoreHeader({
                   isAuthenticatedAdmin ? { page: 'admin', tab: 'dashboard' } : { page: 'admin-login' }
                 )
               }
-              className="inline-flex items-center justify-center gap-1.5 w-9 h-9 md:w-auto md:h-auto md:px-3.5 md:min-h-[40px] rounded-full md:rounded-lg bg-secondary md:bg-ink text-on-surface md:text-on-ink border border-outline md:border-0 text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 w-9 h-9 md:w-auto md:h-auto md:px-3.5 md:min-h-[40px] rounded-full md:rounded-lg neu-mobile-btn md:bg-ink text-on-surface md:text-on-ink md:border-0 text-xs sm:text-sm font-medium hover:opacity-90 transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Shield className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden md:inline">Admin</span>
