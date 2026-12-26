@@ -203,7 +203,7 @@ export function OrderStatusPage({
     setSubmittingProof(true);
     try {
       if (turnstile.enabled) {
-        const check = await verifyTurnstileTokenClient(proofTurnstileToken);
+        const check = await verifyTurnstileTokenClient(proofTurnstileToken, 'payment_proof');
         if (!check.verified) {
           setProofError(check.error || 'Verifikasi keamanan gagal. Silakan ulangi verifikasi.');
           setProofTurnstileReset((prev) => prev + 1);
@@ -256,7 +256,7 @@ export function OrderStatusPage({
     setSubmittingReviewId(productId);
     try {
       if (turnstile.enabled) {
-        const check = await verifyTurnstileTokenClient(reviewTurnstileToken);
+        const check = await verifyTurnstileTokenClient(reviewTurnstileToken, 'product_review');
         if (!check.verified) {
           setReviewErrors((prev) => ({
             ...prev,
@@ -680,6 +680,7 @@ export function OrderStatusPage({
                   <div className="pt-1">
                     <TurnstileWidget
                       siteKey={turnstile.siteKey}
+                      action="product_review"
                       onTokenChange={setReviewTurnstileToken}
                       resetSignal={reviewTurnstileReset}
                     />
@@ -875,6 +876,7 @@ export function OrderStatusPage({
               <div className="pt-1">
                 <TurnstileWidget
                   siteKey={turnstile.siteKey}
+                  action="payment_proof"
                   onTokenChange={setProofTurnstileToken}
                   resetSignal={proofTurnstileReset}
                 />

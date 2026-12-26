@@ -102,7 +102,7 @@ export function CheckoutPage({
     setSubmitting(true);
     try {
       if (turnstile.enabled) {
-        const check = await verifyTurnstileTokenClient(turnstileToken);
+        const check = await verifyTurnstileTokenClient(turnstileToken, 'checkout');
         if (!check.verified) {
           setError(check.error || 'Verifikasi keamanan gagal. Silakan ulangi verifikasi.');
           setTurnstileReset((prev) => prev + 1);
@@ -648,6 +648,7 @@ export function CheckoutPage({
                 <div className="pt-1">
                   <TurnstileWidget
                     siteKey={turnstile.siteKey}
+                    action="checkout"
                     onTokenChange={setTurnstileToken}
                     resetSignal={turnstileReset}
                   />

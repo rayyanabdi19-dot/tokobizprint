@@ -8,6 +8,7 @@ declare global {
         container: HTMLElement,
         options: {
           sitekey: string;
+          action?: string;
           theme?: 'light' | 'dark' | 'auto';
           size?: 'normal' | 'compact' | 'flexible';
           callback?: (token: string) => void;
@@ -111,13 +112,14 @@ export function useTurnstileConfig(): TurnstileConfig {
 }
 
 export async function verifyTurnstileTokenClient(
-  token: string
+  token: string,
+  action: 'checkout' | 'payment_proof' | 'product_review'
 ): Promise<{ verified: boolean; error?: string }> {
   try {
     const res = await fetch('/api/verify-turnstile', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ 'cf-turnstile-response': token, action }),
     });
     const data = (await res.json()) as { verified?: boolean; error?: string };
     if (!res.ok || data.verified !== true) {
@@ -137,6 +139,7 @@ export async function verifyTurnstileTokenClient(
 
 interface TurnstileWidgetProps {
   siteKey: string;
+  action: 'checkout' | 'payment_proof' | 'product_review';
   onTokenChange: (token: string) => void;
   resetSignal?: number;
   className?: string;
@@ -144,6 +147,7 @@ interface TurnstileWidgetProps {
 
 export function TurnstileWidget({
   siteKey,
+  action,
   onTokenChange,
   resetSignal = 0,
   className = '',
@@ -182,6 +186,7 @@ export function TurnstileWidget({
       try {
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
+          action,
           theme: isDark ? 'dark' : 'light',
           size: 'flexible',
           callback: (token) => onTokenChangeRef.current(token),
@@ -206,7 +211,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey]);
+  }, [siteKey, action]);
 
   useEffect(() => {
     if (resetSignal === 0) return;

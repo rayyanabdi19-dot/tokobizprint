@@ -45,41 +45,84 @@ const notifyWaLimiter = createRateLimiter(10, 60_000);
 const sqlApiLimiter = createRateLimiter(30, 60_000);
 const turnstileLimiter = createRateLimiter(25, 60_000);
 
+const ALLOWED_TURNSTILE_ACTIONS = new Set([
+  'checkout',
+  'payment_proof',
+  'product_review',
+]);
+
 function getTurnstileSiteKey(): string {
   return (process.env.VITE_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || '').trim();
 }
 
 function getTurnstileSecretKey(): string {
-  return (process.env.TURNSTILE_SECRET_KEY || '').trim();
+  return (process.env.TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET || '').trim();
 }
 
 function isTurnstileConfigured(): boolean {
   return Boolean(getTurnstileSiteKey() && getTurnstileSecretKey());
 }
 
+function getExpectedTurnstileHostnames(): Set<string> {
+  const configured = (process.env.TURNSTILE_HOSTNAMES ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (configured.length > 0) {
+    return new Set(configured);
+  }
+
+  const fallback = new Set<string>();
+  const appUrl = (process.env.APP_URL || '').trim();
+  if (appUrl) {
+    try {
+      const host = new URL(appUrl).hostname.toLowerCase();
+      if (host) {
+        fallback.add(host);
+        // AI Studio preview (`ais-dev-*`) and shared (`ais-pre-*`) share the same app suffix.
+        if (host.startsWith('ais-dev-')) {
+          fallback.add(host.replace(/^ais-dev-/, 'ais-pre-'));
+        }
+      }
+    } catch {
+      // Ignore invalid APP_URL
+    }
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    fallback.add('localhost');
+    fallback.add('127.0.0.1');
+  }
+  return fallback;
+}
+
 async function verifyTurnstileToken(
   token: string,
-  remoteIp: string
+  remoteIp: string,
+  expectedAction: string
 ): Promise<{ ok: boolean; status: number; error?: string }> {
   const secret = getTurnstileSecretKey();
   if (!secret) {
     return { ok: true, status: 200 };
   }
   const cleanToken = token.trim();
-  if (!cleanToken || cleanToken.length > 2048) {
+  const expectedHostnames = getExpectedTurnstileHostnames();
+  if (!cleanToken || cleanToken.length > 2048 || expectedHostnames.size === 0) {
     return {
       ok: false,
-      status: 400,
-      error: 'Silakan selesaikan verifikasi keamanan terlebih dahulu.',
+      status: expectedHostnames.size === 0 ? 403 : 400,
+      error:
+        expectedHostnames.size === 0
+          ? 'Konfigurasi domain verifikasi keamanan belum lengkap.'
+          : 'Silakan selesaikan verifikasi keamanan terlebih dahulu.',
     };
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const form = new URLSearchParams();
-    form.set('secret', secret);
-    form.set('response', cleanToken);
+    const form = new URLSearchParams({
+      secret,
+      response: cleanToken,
+    });
     if (remoteIp && remoteIp !== 'unknown') {
       form.set('remoteip', remoteIp);
     }
@@ -88,7 +131,7 @@ async function verifyTurnstileToken(
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form.toString(),
-      signal: controller.signal,
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!response.ok) {
@@ -99,8 +142,20 @@ async function verifyTurnstileToken(
       };
     }
 
-    const data = (await response.json()) as { success?: boolean };
-    if (data.success !== true) {
+    const data = (await response.json()) as {
+      success?: boolean;
+      action?: string;
+      hostname?: string;
+    };
+    const returnedHostname =
+      typeof data.hostname === 'string' ? data.hostname.trim().toLowerCase() : '';
+    const returnedAction = typeof data.action === 'string' ? data.action.trim() : '';
+
+    if (
+      data.success !== true ||
+      returnedAction !== expectedAction ||
+      !expectedHostnames.has(returnedHostname)
+    ) {
       return {
         ok: false,
         status: 403,
@@ -115,8 +170,6 @@ async function verifyTurnstileToken(
       status: 503,
       error: 'Tidak dapat menghubungi layanan verifikasi keamanan. Coba lagi sebentar.',
     };
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
@@ -923,8 +976,18 @@ async function startServer() {
     }
 
     const body = (req.body || {}) as Record<string, unknown>;
-    const token = typeof body.token === 'string' ? body.token : '';
-    const check = await verifyTurnstileToken(token, ip);
+    const rawToken = body['cf-turnstile-response'] ?? body.token;
+    const token = typeof rawToken === 'string' ? rawToken : '';
+    const action = typeof body.action === 'string' ? body.action.trim() : '';
+    if (!ALLOWED_TURNSTILE_ACTIONS.has(action)) {
+      res.status(400).json({
+        verified: false,
+        error: 'Aksi verifikasi keamanan tidak valid.',
+      });
+      return;
+    }
+
+    const check = await verifyTurnstileToken(token, ip, action);
     if (!check.ok) {
       res.status(check.status).json({ verified: false, error: check.error });
       return;
@@ -948,8 +1011,9 @@ async function startServer() {
       const body = (req.body || {}) as Record<string, unknown>;
 
       if (isTurnstileConfigured()) {
-        const token = typeof body.turnstileToken === 'string' ? body.turnstileToken : '';
-        const check = await verifyTurnstileToken(token, ip);
+        const rawToken = body['cf-turnstile-response'] ?? body.turnstileToken;
+        const token = typeof rawToken === 'string' ? rawToken : '';
+        const check = await verifyTurnstileToken(token, ip, 'checkout');
         if (!check.ok) {
           res.status(check.status).json({
             sent: false,
