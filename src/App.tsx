@@ -45,10 +45,10 @@ import {
 } from './components/AdminCustomersSettingsProfileTab';
 import { AboutHelpPage } from './components/AboutHelpPage';
 import { AdminShell } from './components/AdminShell';
-import { AiCsChatWidget } from './components/AiCsChatWidget';
 import { CheckoutPage } from './components/CheckoutPage';
 import { ContactPage } from './components/ContactPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FloatingWaCsButton } from './components/FloatingWaCsButton';
 import { OrderStatusPage } from './components/OrderStatusPage';
 import { OfflineIndicator } from './components/PWAInstallWidgets';
 import { ProductDetailPage } from './components/ProductDetailPage';
@@ -221,7 +221,7 @@ function BizPrintApp() {
   const [toast, setToast] = useState<string | null>(null);
 
   // Single Overlay Rule state + Social Unlock persistence
-  const [activeOverlay, setActiveOverlay] = useState<'none' | 'social_promo' | 'cs_chat'>('none');
+  const [activeOverlay, setActiveOverlay] = useState<'none' | 'social_promo'>('none');
   const [unlockState, setUnlockState] = useState<SocialUnlockState>(loadSocialUnlockState);
   const { isDark, toggleTheme } = useTheme();
 
@@ -722,16 +722,8 @@ function BizPrintApp() {
         onClose={() => setActiveOverlay('none')}
       />
 
-      {/* 24/7 AI Admin CS Chat Widget — obeys Single Overlay Rule & clears mobile dock */}
-      <AiCsChatWidget
-        open={activeOverlay === 'cs_chat'}
-        triggerHidden={hasActiveOverlay}
-        products={publicProducts}
-        settings={settings}
-        onOpen={() => setActiveOverlay('cs_chat')}
-        onClose={() => setActiveOverlay('none')}
-        onNavigate={navigate}
-      />
+      {/* Draggable & responsive WhatsApp CS button with character avatar */}
+      <FloatingWaCsButton settings={settings} hidden={hasActiveOverlay} />
 
       {/* Subtle Toast Feedback — cleared safely above dock */}
       {toast && !hasActiveOverlay && (

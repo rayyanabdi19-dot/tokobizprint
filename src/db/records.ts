@@ -1,6 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
 import { db } from './index.ts';
 import { customers, orderRecords, users } from './schema.ts';
+import { decryptPii, deriveCustomerLookupKey, encryptPii, isFieldEncryptionConfigured } from '../lib/piiCrypto.ts';
 
 export interface SyncOrderItemInput {
   productId: string;
@@ -69,7 +70,8 @@ export async function syncOrdersToSql(userId: number, inputOrders: SyncOrderInpu
 
     for (const order of inputOrders) {
       const digits = order.customerPhone.replace(/[^\d]/g, '');
-      const customerKey = (digits || order.customerName.trim().toLowerCase()).slice(0, 80);
+      const rawKey = (digits || order.customerName.trim().toLowerCase()).slice(0, 80);
+      const customerKey = deriveCustomerLookupKey(rawKey);
       if (!customerKey) continue;
       const orderedAt = order.createdAt ? new Date(order.createdAt) : null;
       const safeDate = orderedAt && !Number.isNaN(orderedAt.getTime()) ? orderedAt : null;
@@ -104,13 +106,16 @@ export async function syncOrdersToSql(userId: number, inputOrders: SyncOrderInpu
     let syncedOrders = 0;
 
     for (const entry of grouped.values()) {
+      const encryptedPhone = encryptPii(entry.phone);
+      const encryptedAddress = encryptPii(entry.address);
+
       const [customerRow] = await db
         .insert(customers)
         .values({
           customerKey: entry.customerKey,
           name: entry.name,
-          phone: entry.phone,
-          address: entry.address,
+          phone: encryptedPhone,
+          address: encryptedAddress,
           orderCount: entry.orderCount,
           totalSpent: entry.totalSpent,
           lastOrderCode: entry.lastOrderCode,
@@ -121,8 +126,8 @@ export async function syncOrdersToSql(userId: number, inputOrders: SyncOrderInpu
           target: customers.customerKey,
           set: {
             name: entry.name,
-            phone: entry.phone,
-            address: entry.address,
+            phone: encryptedPhone,
+            address: encryptedAddress,
             orderCount: entry.orderCount,
             totalSpent: entry.totalSpent,
             lastOrderCode: entry.lastOrderCode,
@@ -138,6 +143,9 @@ export async function syncOrdersToSql(userId: number, inputOrders: SyncOrderInpu
       for (const order of entry.orders) {
         const orderedAt = order.createdAt ? new Date(order.createdAt) : null;
         const safeDate = orderedAt && !Number.isNaN(orderedAt.getTime()) ? orderedAt : null;
+        const encryptedOrderPhone = encryptPii(order.customerPhone);
+        const encryptedOrderAddress = encryptPii(order.customerAddress || '');
+        const encryptedNotes = encryptPii(order.notes || '');
 
         await db
           .insert(orderRecords)
@@ -145,14 +153,14 @@ export async function syncOrdersToSql(userId: number, inputOrders: SyncOrderInpu
             orderCode: order.orderCode,
             customerId: customerRow.id,
             customerName: order.customerName,
-            customerPhone: order.customerPhone,
-            customerAddress: order.customerAddress || '',
+            customerPhone: encryptedOrderPhone,
+            customerAddress: encryptedOrderAddress,
             channel: order.channel,
             status: order.status,
             paymentStatus: order.paymentStatus,
             totalAmount: order.totalAmount,
             itemCount: order.itemCount,
-            notes: order.notes || '',
+            notes: encryptedNotes,
             itemsJson: order.items,
             orderedAt: safeDate,
           })
@@ -161,14 +169,14 @@ export async function syncOrdersToSql(userId: number, inputOrders: SyncOrderInpu
             set: {
               customerId: customerRow.id,
               customerName: order.customerName,
-              customerPhone: order.customerPhone,
-              customerAddress: order.customerAddress || '',
+              customerPhone: encryptedOrderPhone,
+              customerAddress: encryptedOrderAddress,
               channel: order.channel,
               status: order.status,
               paymentStatus: order.paymentStatus,
               totalAmount: order.totalAmount,
               itemCount: order.itemCount,
-              notes: order.notes || '',
+              notes: encryptedNotes,
               itemsJson: order.items,
               orderedAt: safeDate,
               updatedAt: new Date(),
@@ -179,7 +187,11 @@ export async function syncOrdersToSql(userId: number, inputOrders: SyncOrderInpu
       }
     }
 
-    return { syncedCustomers, syncedOrders };
+    return {
+      syncedCustomers,
+      syncedOrders,
+      fieldEncryptionActive: isFieldEncryptionConfigured(),
+    };
   } catch (error) {
     console.error('Database sync failed:', error);
     throw new Error('Gagal menyinkronkan data ke database SQL.', { cause: error });
@@ -188,7 +200,7 @@ export async function syncOrdersToSql(userId: number, inputOrders: SyncOrderInpu
 
 export async function listSqlCustomers(limitCount = 200) {
   try {
-    return await db
+    const rows = await db
       .select({
         id: customers.id,
         customerKey: customers.customerKey,
@@ -204,15 +216,25 @@ export async function listSqlCustomers(limitCount = 200) {
       .from(customers)
       .orderBy(desc(customers.lastOrderAt), desc(customers.id))
       .limit(Math.min(500, Math.max(1, limitCount)));
+
+    return rows.map((row) => ({
+      ...row,
+      phone: decryptPii(row.phone),
+      address: decryptPii(row.address),
+    }));
   } catch (error) {
     console.error('Database customer list query failed:', error);
     throw new Error('Gagal mengambil daftar pelanggan dari database SQL.', { cause: error });
   }
 }
 
-export async function getSqlCustomerOrders(customerKey: string) {
+export async function getSqlCustomerOrders(customerKeyOrRaw: string) {
   try {
-    return await db
+    const lookupKey = customerKeyOrRaw.startsWith('ck_')
+      ? customerKeyOrRaw
+      : deriveCustomerLookupKey(customerKeyOrRaw);
+
+    const rows = await db
       .select({
         orderCode: orderRecords.orderCode,
         customerName: orderRecords.customerName,
@@ -229,9 +251,16 @@ export async function getSqlCustomerOrders(customerKey: string) {
       })
       .from(orderRecords)
       .innerJoin(customers, eq(orderRecords.customerId, customers.id))
-      .where(eq(customers.customerKey, customerKey))
+      .where(eq(customers.customerKey, lookupKey))
       .orderBy(desc(orderRecords.orderedAt), desc(orderRecords.id))
       .limit(200);
+
+    return rows.map((row) => ({
+      ...row,
+      customerPhone: decryptPii(row.customerPhone),
+      customerAddress: decryptPii(row.customerAddress),
+      notes: decryptPii(row.notes),
+    }));
   } catch (error) {
     console.error('Database customer orders query failed:', error);
     throw new Error('Gagal mengambil riwayat transaksi dari database SQL.', { cause: error });

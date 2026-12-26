@@ -28,7 +28,7 @@ const APP_COPYRIGHT = 'Copyright 2026';
 const HELP_FAQS = [
   {
     q: 'Bagaimana cara memesan produk atau sewa baju?',
-    a: 'Pilih produk di halaman Katalog, tambahkan ke keranjang, lalu lanjutkan ke halaman Checkout. Setelah pesanan dibuat, rincian tagihan dan instruksi pembayaran langsung muncul. Anda juga bisa memesan lewat tombol CS 24 Jam.',
+    a: 'Pilih produk di halaman Katalog, tambahkan ke keranjang, lalu lanjutkan ke halaman Checkout. Setelah pesanan dibuat, rincian tagihan dan instruksi pembayaran langsung muncul. Anda juga bisa bertanya atau memesan langsung lewat tombol Chat WA CS.',
   },
   {
     q: 'Bagaimana cara melacak status pesanan saya?',

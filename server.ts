@@ -42,6 +42,7 @@ function createRateLimiter(maxRequests: number, windowMs: number) {
 
 const csChatLimiter = createRateLimiter(25, 60_000);
 const notifyWaLimiter = createRateLimiter(10, 60_000);
+const sqlApiLimiter = createRateLimiter(30, 60_000);
 
 function getClientIp(req: Request): string {
   const forwarded = req.headers['x-forwarded-for'];
@@ -988,6 +989,10 @@ async function startServer() {
   // Owner-authenticated Cloud SQL (PostgreSQL) relational customer & order archive routes
   app.post('/api/sql/sync-orders', requireAuth, requireOwner, async (req: AuthRequest, res: Response) => {
     try {
+      if (!sqlApiLimiter(getClientIp(req))) {
+        res.status(429).json({ error: 'Terlalu banyak permintaan sinkronisasi. Coba lagi sebentar lagi.' });
+        return;
+      }
       const uid = req.user!.uid;
       const email = req.user!.email ?? '';
       const displayName = typeof req.user?.name === 'string' ? req.user.name : undefined;
@@ -1058,8 +1063,12 @@ async function startServer() {
     }
   });
 
-  app.get('/api/sql/customers', requireAuth, requireOwner, async (_req: AuthRequest, res: Response) => {
+  app.get('/api/sql/customers', requireAuth, requireOwner, async (req: AuthRequest, res: Response) => {
     try {
+      if (!sqlApiLimiter(getClientIp(req))) {
+        res.status(429).json({ error: 'Terlalu banyak permintaan. Coba lagi sebentar lagi.' });
+        return;
+      }
       const rows = await listSqlCustomers(200);
       res.json({ customers: rows });
     } catch (error: unknown) {
@@ -1074,6 +1083,10 @@ async function startServer() {
     requireOwner,
     async (req: AuthRequest, res: Response) => {
       try {
+        if (!sqlApiLimiter(getClientIp(req))) {
+          res.status(429).json({ error: 'Terlalu banyak permintaan. Coba lagi sebentar lagi.' });
+          return;
+        }
         const customerKey = String(req.params.customerKey || '').trim().slice(0, 80);
         if (!customerKey) {
           res.status(400).json({ error: 'Identitas pelanggan tidak valid.' });
