@@ -17,6 +17,32 @@ interface InstallGuideModalProps {
   onClose: () => void;
 }
 
+function AppInstallIcon({ fallback }: { fallback: 'smartphone' | 'download' }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (imgFailed) {
+    return (
+      <span className="w-10 h-10 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
+        {fallback === 'smartphone' ? (
+          <Smartphone className="w-5 h-5" aria-hidden="true" />
+        ) : (
+          <Download className="w-5 h-5" aria-hidden="true" />
+        )}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src="/pwa-192x192.png"
+      alt="Logo BizPrint"
+      className="w-10 h-10 rounded-xl object-cover shadow-sm shrink-0"
+      referrerPolicy="no-referrer"
+      onError={() => setImgFailed(true)}
+    />
+  );
+}
+
 function InstallGuideModal({ open, isIOS, onClose }: InstallGuideModalProps) {
   if (!open) return null;
 
@@ -35,9 +61,7 @@ function InstallGuideModal({ open, isIOS, onClose }: InstallGuideModalProps) {
       <div className="relative w-full max-w-sm rounded-2xl bg-surface border border-outline shadow-2xl p-6 space-y-4 animate-dock-sheet">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-10 h-10 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
-              <Smartphone className="w-5 h-5" aria-hidden="true" />
-            </span>
+            <AppInstallIcon fallback="smartphone" />
             <div>
               <h3 className="text-base font-bold text-on-surface leading-tight">
                 {isIOS ? 'Install di iPhone / iPad' : 'Install di Layar Utama'}
@@ -225,9 +249,7 @@ export function InstallAppListRow() {
         onClick={() => void handleClick()}
         className="w-full text-left flex items-center gap-3.5 p-4 rounded-2xl bg-surface-muted md:bg-surface border border-outline hover:border-brand-orange/50 transition-colors active:scale-[0.99] cursor-pointer"
       >
-        <span className="w-10 h-10 rounded-full bg-primary-container text-primary flex items-center justify-center shrink-0">
-          <Download className="w-5 h-5" aria-hidden="true" />
-        </span>
+        <AppInstallIcon fallback="download" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-on-surface">Install Aplikasi di HP</p>
           <p className="text-xs text-on-surface-muted truncate">

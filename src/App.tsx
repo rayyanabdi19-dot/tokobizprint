@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { AlertCircle, Check } from 'lucide-react';
 import { DEFAULT_STORE_SETTINGS, OLD_HERO_BANNER_PATH } from './lib/constants';
-import { auth, AUTHORIZED_OWNER_EMAIL, testConnection } from './lib/firebase';
+import {
+  auth,
+  AUTHORIZED_OWNER_EMAIL,
+  isTransientFirestoreError,
+  testConnection,
+} from './lib/firebase';
 import {
   fetchActiveProducts,
   fetchActivityLogsAdmin,
@@ -283,32 +288,63 @@ function BizPrintApp() {
   }, []);
 
   // Boot Firestore connection check & public storefront data (SWR: silent refresh if cached)
-  const refreshPublicData = useCallback(async (options?: { silent?: boolean }) => {
-    if (!options?.silent) {
+  const refreshPublicData = useCallback(async (options?: { silent?: boolean; retry?: number }) => {
+    const attempt = options?.retry ?? 0;
+    if (!options?.silent && attempt === 0) {
       setLoadingPublic(true);
     }
-    setPublicError('');
+    if (attempt === 0) {
+      setPublicError('');
+    }
+
     try {
-      const [s, p, c, b] = await Promise.all([
+      const [sRes, pRes, cRes, bRes] = await Promise.allSettled([
         fetchStoreSettings(),
         fetchActiveProducts(),
         fetchCategories(),
-        fetchHeroBanners().catch(() => [] as HeroBannerSlide[]),
+        fetchHeroBanners(),
       ]);
-      setSettings(s);
-      setHeroBanners(b);
-      setPublicProducts(p);
-      setCategories(c);
-      savePublicCache(s, p, c);
-    } catch (err) {
-      if (import.meta.env.DEV) {
-        console.error('Public data fetch failed:', err);
+
+      const nextSettings = sRes.status === 'fulfilled' ? sRes.value : null;
+      const nextProducts = pRes.status === 'fulfilled' ? pRes.value : null;
+      const nextCategories = cRes.status === 'fulfilled' ? cRes.value : null;
+      const nextBanners = bRes.status === 'fulfilled' ? bRes.value : null;
+
+      if (nextSettings) setSettings(nextSettings);
+      if (nextProducts) setPublicProducts(nextProducts);
+      if (nextCategories) setCategories(nextCategories);
+      if (nextBanners) setHeroBanners(nextBanners);
+
+      if (nextSettings && nextProducts && nextCategories) {
+        savePublicCache(nextSettings, nextProducts, nextCategories);
       }
-      if (!options?.silent) {
-        setPublicError('Koneksi ke database sedang terganggu. Periksa internet Anda lalu coba muat ulang.');
+
+      const criticalFailures = [sRes, pRes, cRes].filter(
+        (r): r is PromiseRejectedResult => r.status === 'rejected'
+      );
+
+      if (criticalFailures.length > 0) {
+        const hasTransient = criticalFailures.some((f) => isTransientFirestoreError(f.reason));
+        if (hasTransient && attempt < 1) {
+          await new Promise((resolve) => window.setTimeout(resolve, 1500));
+          await refreshPublicData({ silent: true, retry: attempt + 1 });
+          return;
+        }
+
+        if (import.meta.env.DEV) {
+          console.error('Public data fetch failed:', criticalFailures[0].reason);
+        }
+        const allFailed = criticalFailures.length === 3;
+        if (!options?.silent && allFailed) {
+          setPublicError(
+            'Koneksi ke database sedang terganggu. Periksa internet Anda lalu coba muat ulang.'
+          );
+        }
       }
     } finally {
-      setLoadingPublic(false);
+      if (attempt === 0) {
+        setLoadingPublic(false);
+      }
     }
   }, []);
 
@@ -316,6 +352,14 @@ function BizPrintApp() {
     void testConnection();
     void refreshPublicData({ silent: Boolean(initialCache) });
   }, [refreshPublicData, initialCache]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      void refreshPublicData({ silent: true });
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [refreshPublicData]);
 
   // Direct product detail fetch when navigating straight to #/produk/:id
   const loadDirectProduct = useCallback(async (productId: string) => {
