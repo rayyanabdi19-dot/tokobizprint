@@ -41,6 +41,11 @@ import type {
   StoreSettings,
 } from '../types';
 import { SafeImage } from './SafeImage';
+import {
+  TurnstileWidget,
+  useTurnstileConfig,
+  verifyTurnstileTokenClient,
+} from './TurnstileWidget';
 
 const RATING_LABELS: Record<number, string> = {
   1: 'Sangat Kurang',
@@ -89,6 +94,11 @@ export function OrderStatusPage({
   const [draftComments, setDraftComments] = useState<Record<string, string>>({});
   const [submittingReviewId, setSubmittingReviewId] = useState<string | null>(null);
   const [reviewErrors, setReviewErrors] = useState<Record<string, string>>({});
+  const turnstile = useTurnstileConfig();
+  const [proofTurnstileToken, setProofTurnstileToken] = useState('');
+  const [proofTurnstileReset, setProofTurnstileReset] = useState(0);
+  const [reviewTurnstileToken, setReviewTurnstileToken] = useState('');
+  const [reviewTurnstileReset, setReviewTurnstileReset] = useState(0);
 
   const loadOrderReviews = async (code: string) => {
     setLoadingReviews(true);
@@ -186,8 +196,21 @@ export function OrderStatusPage({
       setProofError('Masukkan nama pengirim transfer.');
       return;
     }
+    if (turnstile.enabled && !proofTurnstileToken) {
+      setProofError('Silakan selesaikan verifikasi keamanan Cloudflare terlebih dahulu.');
+      return;
+    }
     setSubmittingProof(true);
     try {
+      if (turnstile.enabled) {
+        const check = await verifyTurnstileTokenClient(proofTurnstileToken);
+        if (!check.verified) {
+          setProofError(check.error || 'Verifikasi keamanan gagal. Silakan ulangi verifikasi.');
+          setProofTurnstileReset((prev) => prev + 1);
+          setSubmittingProof(false);
+          return;
+        }
+      }
       await submitPaymentProof({
         orderCode: order.orderCode,
         method: 'Transfer Bank',
@@ -203,8 +226,10 @@ export function OrderStatusPage({
       setProofSuccess(true);
       setSelectedFile(null);
       setReferenceNote('');
+      if (turnstile.enabled) setProofTurnstileReset((prev) => prev + 1);
     } catch {
       setProofError('Gagal mengirim bukti pembayaran. Silakan konfirmasi via WhatsApp.');
+      if (turnstile.enabled) setProofTurnstileReset((prev) => prev + 1);
     } finally {
       setSubmittingProof(false);
     }
@@ -220,9 +245,28 @@ export function OrderStatusPage({
       }));
       return;
     }
+    if (turnstile.enabled && !reviewTurnstileToken) {
+      setReviewErrors((prev) => ({
+        ...prev,
+        [productId]: 'Silakan selesaikan verifikasi keamanan Cloudflare terlebih dahulu.',
+      }));
+      return;
+    }
     setReviewErrors((prev) => ({ ...prev, [productId]: '' }));
     setSubmittingReviewId(productId);
     try {
+      if (turnstile.enabled) {
+        const check = await verifyTurnstileTokenClient(reviewTurnstileToken);
+        if (!check.verified) {
+          setReviewErrors((prev) => ({
+            ...prev,
+            [productId]: check.error || 'Verifikasi keamanan gagal. Silakan ulangi verifikasi.',
+          }));
+          setReviewTurnstileReset((prev) => prev + 1);
+          setSubmittingReviewId(null);
+          return;
+        }
+      }
       const saved = await submitOrderProductReview({
         orderCode: order.orderCode,
         productId,
@@ -232,11 +276,13 @@ export function OrderStatusPage({
         comment: draftComments[productId] || '',
       });
       setReviewsByProduct((prev) => ({ ...prev, [productId]: saved }));
+      if (turnstile.enabled) setReviewTurnstileReset((prev) => prev + 1);
     } catch {
       setReviewErrors((prev) => ({
         ...prev,
         [productId]: 'Gagal menyimpan rating. Pastikan transaksi selesai lalu coba lagi.',
       }));
+      if (turnstile.enabled) setReviewTurnstileReset((prev) => prev + 1);
     } finally {
       setSubmittingReviewId(null);
     }
@@ -630,6 +676,15 @@ export function OrderStatusPage({
                     );
                   })}
                 </ul>
+                {turnstile.enabled && uniqueItems.some((it) => !reviewsByProduct[it.productId]) && (
+                  <div className="pt-1">
+                    <TurnstileWidget
+                      siteKey={turnstile.siteKey}
+                      onTokenChange={setReviewTurnstileToken}
+                      resetSignal={reviewTurnstileReset}
+                    />
+                  </div>
+                )}
               </div>
             );
           })()}
@@ -815,6 +870,16 @@ export function OrderStatusPage({
                 className="sr-only"
               />
             </label>
+
+            {canUploadProof && turnstile.enabled && (
+              <div className="pt-1">
+                <TurnstileWidget
+                  siteKey={turnstile.siteKey}
+                  onTokenChange={setProofTurnstileToken}
+                  resetSignal={proofTurnstileReset}
+                />
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <a

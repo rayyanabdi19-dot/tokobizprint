@@ -43,6 +43,82 @@ function createRateLimiter(maxRequests: number, windowMs: number) {
 const csChatLimiter = createRateLimiter(25, 60_000);
 const notifyWaLimiter = createRateLimiter(10, 60_000);
 const sqlApiLimiter = createRateLimiter(30, 60_000);
+const turnstileLimiter = createRateLimiter(25, 60_000);
+
+function getTurnstileSiteKey(): string {
+  return (process.env.VITE_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || '').trim();
+}
+
+function getTurnstileSecretKey(): string {
+  return (process.env.TURNSTILE_SECRET_KEY || '').trim();
+}
+
+function isTurnstileConfigured(): boolean {
+  return Boolean(getTurnstileSiteKey() && getTurnstileSecretKey());
+}
+
+async function verifyTurnstileToken(
+  token: string,
+  remoteIp: string
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  const secret = getTurnstileSecretKey();
+  if (!secret) {
+    return { ok: true, status: 200 };
+  }
+  const cleanToken = token.trim();
+  if (!cleanToken || cleanToken.length > 2048) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Silakan selesaikan verifikasi keamanan terlebih dahulu.',
+    };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const form = new URLSearchParams();
+    form.set('secret', secret);
+    form.set('response', cleanToken);
+    if (remoteIp && remoteIp !== 'unknown') {
+      form.set('remoteip', remoteIp);
+    }
+
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form.toString(),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: 503,
+        error: 'Layanan verifikasi keamanan sedang sibuk. Silakan coba lagi.',
+      };
+    }
+
+    const data = (await response.json()) as { success?: boolean };
+    if (data.success !== true) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Verifikasi keamanan gagal atau kedaluwarsa. Silakan ulangi verifikasi.',
+      };
+    }
+
+    return { ok: true, status: 200 };
+  } catch {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Tidak dapat menghubungi layanan verifikasi keamanan. Coba lagi sebentar.',
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 function getClientIp(req: Request): string {
   const forwarded = req.headers['x-forwarded-for'];
@@ -822,6 +898,41 @@ async function startServer() {
     }
   });
 
+  app.get('/api/turnstile-config', (_req: Request, res: Response) => {
+    const siteKey = getTurnstileSiteKey();
+    const enabled = isTurnstileConfigured();
+    res.json({
+      enabled,
+      siteKey: enabled ? siteKey : '',
+    });
+  });
+
+  app.post('/api/verify-turnstile', async (req: Request, res: Response) => {
+    const ip = getClientIp(req);
+    if (!turnstileLimiter(ip)) {
+      res.status(429).json({
+        verified: false,
+        error: 'Terlalu banyak percobaan verifikasi. Coba lagi sebentar.',
+      });
+      return;
+    }
+
+    if (!isTurnstileConfigured()) {
+      res.json({ verified: true, bypassed: true });
+      return;
+    }
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    const token = typeof body.token === 'string' ? body.token : '';
+    const check = await verifyTurnstileToken(token, ip);
+    if (!check.ok) {
+      res.status(check.status).json({ verified: false, error: check.error });
+      return;
+    }
+
+    res.json({ verified: true });
+  });
+
   app.post('/api/notify-wa', async (req: Request, res: Response) => {
     try {
       const ip = getClientIp(req);
@@ -835,6 +946,19 @@ async function startServer() {
       }
 
       const body = (req.body || {}) as Record<string, unknown>;
+
+      if (isTurnstileConfigured()) {
+        const token = typeof body.turnstileToken === 'string' ? body.turnstileToken : '';
+        const check = await verifyTurnstileToken(token, ip);
+        if (!check.ok) {
+          res.status(check.status).json({
+            sent: false,
+            providerConfigured: Boolean(process.env.WA_WEBHOOK_URL?.trim()),
+            reason: check.error || 'Verifikasi keamanan gagal.',
+          });
+          return;
+        }
+      }
       const orderCode = String(body.orderCode || '').trim().toUpperCase();
       const customerName = String(body.customerName || '').trim().slice(0, 120);
       const customerPhone = String(body.customerPhone || '').trim().slice(0, 30);

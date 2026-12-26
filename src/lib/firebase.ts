@@ -17,7 +17,7 @@ const app = initializeApp(firebaseConfig);
 function createDb(): Firestore {
   const databaseId = firebaseConfig.firestoreDatabaseId;
   const transportSettings = {
-    experimentalAutoDetectLongPolling: true,
+    experimentalForceLongPolling: true,
     experimentalLongPollingOptions: {
       timeoutSeconds: 20,
     },

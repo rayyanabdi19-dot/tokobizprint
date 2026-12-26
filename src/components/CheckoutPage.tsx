@@ -26,6 +26,11 @@ import { isSafeDisplayImageUrl } from '../lib/imageUtils';
 import { createOrder, isSafeHttpUrl } from '../lib/storeService';
 import type { AppRoute, CartItem, CheckoutChannel, Order, StoreSettings } from '../types';
 import { SafeImage } from './SafeImage';
+import {
+  TurnstileWidget,
+  useTurnstileConfig,
+  verifyTurnstileTokenClient,
+} from './TurnstileWidget';
 
 interface CheckoutPageProps {
   cart: CartItem[];
@@ -53,6 +58,9 @@ export function CheckoutPage({
   const [error, setError] = useState('');
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
   const [copiedField, setCopiedField] = useState<'code' | 'bank' | 'amount' | null>(null);
+  const turnstile = useTurnstileConfig();
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const totalAmount = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -86,8 +94,23 @@ export function CheckoutPage({
       return;
     }
 
+    if (turnstile.enabled && !turnstileToken) {
+      setError('Silakan selesaikan verifikasi keamanan Cloudflare terlebih dahulu.');
+      return;
+    }
+
     setSubmitting(true);
     try {
+      if (turnstile.enabled) {
+        const check = await verifyTurnstileTokenClient(turnstileToken);
+        if (!check.verified) {
+          setError(check.error || 'Verifikasi keamanan gagal. Silakan ulangi verifikasi.');
+          setTurnstileReset((prev) => prev + 1);
+          setSubmitting(false);
+          return;
+        }
+      }
+
       const orderCode = generateOrderCode();
       const order = await createOrder({
         orderCode,
@@ -113,6 +136,9 @@ export function CheckoutPage({
       onClearCart();
     } catch {
       setError('Gagal membuat pesanan. Silakan periksa koneksi Anda dan coba kembali.');
+      if (turnstile.enabled) {
+        setTurnstileReset((prev) => prev + 1);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -617,6 +643,16 @@ export function CheckoutPage({
                   </label>
                 </div>
               </div>
+
+              {turnstile.enabled && (
+                <div className="pt-1">
+                  <TurnstileWidget
+                    siteKey={turnstile.siteKey}
+                    onTokenChange={setTurnstileToken}
+                    resetSignal={turnstileReset}
+                  />
+                </div>
+              )}
 
               <button
                 type="submit"
