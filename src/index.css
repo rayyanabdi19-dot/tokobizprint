@@ -561,3 +561,145 @@ html.dark {
       inset -3px -3px 7px var(--neu-inset-light);
   }
 }
+
+/* ==========================================================================
+   Thermal Supermarket Receipt (58mm & 80mm Bluetooth POS Printers)
+   ========================================================================== */
+.thermal-paper {
+  position: relative;
+  background-color: #ffffff;
+  color: #111111;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  -webkit-font-smoothing: none;
+  box-sizing: border-box;
+}
+
+.thermal-paper-58 {
+  width: 58mm;
+  max-width: 100%;
+  padding: 3mm 4.5mm;
+  font-size: 9px;
+  line-height: 1.28;
+}
+
+.thermal-paper-80 {
+  width: 80mm;
+  max-width: 100%;
+  padding: 3.5mm 4mm;
+  font-size: 10.5px;
+  line-height: 1.32;
+}
+
+.thermal-paper-serrated-top {
+  height: 8px;
+  background:
+    linear-gradient(-45deg, #ffffff 5px, transparent 0),
+    linear-gradient(45deg, #ffffff 5px, transparent 0);
+  background-size: 10px 10px;
+  background-repeat: repeat-x;
+}
+
+.thermal-paper-serrated-bottom {
+  height: 8px;
+  background:
+    linear-gradient(-45deg, transparent 5px, #ffffff 0),
+    linear-gradient(45deg, transparent 5px, #ffffff 0);
+  background-size: 10px 10px;
+  background-repeat: repeat-x;
+}
+
+@media print {
+  body.printing-thermal-receipt,
+  body.printing-thermal-receipt html {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.printing-thermal-receipt * {
+    visibility: hidden !important;
+  }
+
+  body.printing-thermal-receipt #thermal-receipt-print-area,
+  body.printing-thermal-receipt #thermal-receipt-print-area * {
+    visibility: visible !important;
+  }
+
+  body.printing-thermal-receipt #thermal-receipt-print-area {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    filter: none !important;
+  }
+
+  body.printing-thermal-receipt #thermal-receipt-print-area[data-thermal-width='58'] {
+    width: 48mm !important;
+    max-width: 48mm !important;
+  }
+
+  body.printing-thermal-receipt #thermal-receipt-print-area[data-thermal-width='80'] {
+    width: 72mm !important;
+    max-width: 72mm !important;
+  }
+
+  body.printing-thermal-receipt .thermal-paper {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    font-weight: 500 !important;
+  }
+
+  body.printing-thermal-receipt #thermal-receipt-print-area[data-thermal-width='58'] .thermal-paper {
+    padding: 1.5mm 1.2mm 4mm 1.2mm !important;
+    font-size: 7.8pt !important;
+    line-height: 1.24 !important;
+  }
+
+  body.printing-thermal-receipt #thermal-receipt-print-area[data-thermal-width='80'] .thermal-paper {
+    padding: 2mm 1.8mm 5mm 1.8mm !important;
+    font-size: 8.8pt !important;
+    line-height: 1.28 !important;
+  }
+
+  /* Pure 1-bit monochrome contrast so Bluetooth thermal heads never dither faint gray */
+  body.printing-thermal-receipt .thermal-paper *,
+  body.printing-thermal-receipt .thermal-paper header,
+  body.printing-thermal-receipt .thermal-paper section,
+  body.printing-thermal-receipt .thermal-paper footer {
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  body.printing-thermal-receipt .thermal-paper img {
+    filter: grayscale(100%) contrast(250%) !important;
+  }
+
+  body.printing-thermal-receipt .thermal-paper section,
+  body.printing-thermal-receipt .thermal-paper header,
+  body.printing-thermal-receipt .thermal-paper footer {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.printing-thermal-receipt .thermal-paper svg {
+    shape-rendering: crispEdges !important;
+  }
+
+  body.printing-thermal-receipt .thermal-paper-serrated-top,
+  body.printing-thermal-receipt .thermal-paper-serrated-bottom {
+    display: none !important;
+  }
+}

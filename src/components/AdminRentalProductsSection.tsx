@@ -4,6 +4,7 @@ import {
   Eye,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   Shirt,
   Star,
@@ -15,6 +16,7 @@ import {
   CLOTHING_SIZE_OPTIONS,
   IMAGE_PRESETS,
   formatRupiah,
+  generateProductSku,
   getDiscountPercent,
   parseSizesFromSpecs,
   stripSizesFromSpecs,
@@ -60,6 +62,8 @@ export function AdminRentalProductsSection({
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState(BIZPRINT_IMAGES.sewaBaju);
   const [active, setActive] = useState(true);
+  const [skuAuto, setSkuAuto] = useState(true);
+  const [skuSuffix, setSkuSuffix] = useState('');
   const [saving, setSaving] = useState(false);
 
   const defaultRentalCategory = useMemo(() => {
@@ -89,10 +93,49 @@ export function AdminRentalProductsSection({
     );
   };
 
+  const existingSkus = useMemo(
+    () =>
+      products
+        .filter((p) => p.id !== editingId)
+        .map((p) => p.sku || '')
+        .filter(Boolean),
+    [products, editingId]
+  );
+
+  const buildRentalSku = (itemName: string, reuseSuffix?: string) => {
+    const next = generateProductSku({
+      type: 'physical',
+      name: itemName,
+      categoryId: defaultRentalCategory?.id || 'cat-sewa-baju',
+      categoryName: defaultRentalCategory?.name || 'Sewa Baju & Kostum',
+      isRental: true,
+      existingSkus,
+      reuseSuffix,
+    });
+    return { sku: next, suffix: next.split('-').pop() || '' };
+  };
+
+  const handleRegenerateSku = () => {
+    const generated = buildRentalSku(name);
+    setSku(generated.sku);
+    setSkuSuffix(generated.suffix);
+    if (!editingId) setSkuAuto(true);
+  };
+
   const openNewForm = () => {
+    const initial = generateProductSku({
+      type: 'physical',
+      name: '',
+      categoryId: defaultRentalCategory?.id || 'cat-sewa-baju',
+      categoryName: defaultRentalCategory?.name || 'Sewa Baju & Kostum',
+      isRental: true,
+      existingSkus: products.map((p) => p.sku || '').filter(Boolean),
+    });
     setEditingId(null);
     setName('');
-    setSku('');
+    setSku(initial);
+    setSkuSuffix(initial.split('-').pop() || '');
+    setSkuAuto(true);
     setPrice('');
     setCompareAtPrice('');
     setStock('10');
@@ -113,6 +156,8 @@ export function AdminRentalProductsSection({
     setEditingId(product.id);
     setName(product.name);
     setSku(product.sku || '');
+    setSkuSuffix('');
+    setSkuAuto(false);
     setPrice(String(product.price));
     setCompareAtPrice(product.compareAtPrice ? String(product.compareAtPrice) : '');
     setStock(String(product.stock));
@@ -146,13 +191,14 @@ export function AdminRentalProductsSection({
     const sizePart = `Ukuran: ${selectedSizes.join(', ')}`;
     const restPart = extraSpecs.trim();
     const combinedSpecs = restPart ? `${sizePart} · ${restPart}` : sizePart;
+    const finalSku = sku.trim() || buildRentalSku(name.trim()).sku;
 
     setSaving(true);
     try {
       await saveProduct(
         {
           name: name.trim(),
-          sku: sku.trim(),
+          sku: finalSku.toUpperCase(),
           categoryId: defaultRentalCategory?.id || 'cat-sewa-baju',
           categoryName: defaultRentalCategory?.name || 'Sewa Baju & Kostum',
           type: 'physical',
@@ -267,22 +313,50 @@ export function AdminRentalProductsSection({
                 type="text"
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setName(val);
+                  if (!editingId && skuAuto) {
+                    const next = buildRentalSku(val, skuSuffix);
+                    setSku(next.sku);
+                    setSkuSuffix(next.suffix);
+                  }
+                }}
                 placeholder="Contoh: Kebaya Brokat Sage + Kain Lilit"
                 className="px-3.5 py-2.5 rounded-lg border border-outline-strong text-base sm:text-sm focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
               />
             </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-on-surface">SKU / Kode Baju (Opsional)</span>
-              <input
-                type="text"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                placeholder="BP-SWA-KBY02"
-                className="px-3.5 py-2.5 rounded-lg border border-outline-strong font-mono text-base sm:text-sm focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
-              />
-            </label>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="rental-sku-input" className="text-xs font-medium text-on-surface">
+                SKU / Kode Baju (Otomatis)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="rental-sku-input"
+                  type="text"
+                  value={sku}
+                  onChange={(e) => {
+                    setSku(e.target.value);
+                    setSkuAuto(false);
+                  }}
+                  placeholder="BP-SWA-KBS-4K9M"
+                  className="flex-1 min-w-0 px-3.5 py-2.5 rounded-lg border border-outline-strong font-mono uppercase text-base sm:text-sm focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleRegenerateSku}
+                  title="Generate SKU baju baru"
+                  className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg border border-outline-strong bg-surface text-on-surface text-xs font-semibold hover:bg-surface-muted whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Acak</span>
+                </button>
+              </div>
+              <p className="text-[11px] text-on-surface-muted">
+                Otomatis: <span className="font-mono font-semibold">SWA</span> + inisial nama baju + kode huruf &amp; angka unik
+              </p>
+            </div>
 
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1.5">

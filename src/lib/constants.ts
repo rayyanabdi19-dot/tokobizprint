@@ -1,4 +1,5 @@
 import {
+  ClothingRental,
   DepositStatus,
   OrderStatus,
   PaymentStatus,
@@ -111,6 +112,110 @@ export function generateRentalCode(): string {
     result += chars.charAt(Math.floor(Math.random() * chars.length));
   }
   return `SW-${result}`;
+}
+
+const SKU_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const SKU_DIGITS = '23456789';
+const SKU_STOP_WORDS = new Set(['DAN', 'ATAU', 'PLUS', 'WITH', 'THE', 'FOR', 'SET', 'DARI', 'KE']);
+
+function extractSkuTag(source: string | undefined, fallback: string): string {
+  const words = (source || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 0 && !SKU_STOP_WORDS.has(w));
+
+  if (words.length === 0) return fallback;
+  if (words.length >= 3) {
+    return `${words[0][0]}${words[1][0]}${words[2][0]}`;
+  }
+  if (words.length === 2) {
+    return `${words[0].slice(0, 2)}${words[1][0]}`.slice(0, 3);
+  }
+  const single = words[0];
+  if (single.length >= 3) {
+    const consonants = single.slice(1).replace(/[AEIOU]/g, '');
+    return `${single[0]}${consonants}${single.slice(1)}`.slice(0, 3);
+  }
+  return single.padEnd(3, 'X').slice(0, 3);
+}
+
+function randomSkuAlnum4(): string {
+  const chars = [
+    SKU_LETTERS[Math.floor(Math.random() * SKU_LETTERS.length)],
+    SKU_LETTERS[Math.floor(Math.random() * SKU_LETTERS.length)],
+    SKU_DIGITS[Math.floor(Math.random() * SKU_DIGITS.length)],
+    SKU_DIGITS[Math.floor(Math.random() * SKU_DIGITS.length)],
+  ];
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+export function generateProductSku(options: {
+  type: ProductType;
+  name?: string;
+  categoryId?: string;
+  categoryName?: string;
+  isRental?: boolean;
+  existingSkus?: string[];
+  reuseSuffix?: string;
+}): string {
+  const isRental =
+    Boolean(options.isRental) ||
+    isClothingRentalProduct({
+      name: options.name,
+      categoryId: options.categoryId,
+      categoryName: options.categoryName,
+      type: options.type,
+    });
+
+  const typeCode = isRental
+    ? 'SWA'
+    : options.type === 'digital'
+    ? 'DGT'
+    : options.type === 'service'
+    ? 'JSA'
+    : 'FSK';
+
+  const fallbackTag = isRental
+    ? 'KST'
+    : options.type === 'digital'
+    ? 'DIG'
+    : options.type === 'service'
+    ? 'SRV'
+    : 'PRD';
+
+  const tagSource = (options.name || '').trim() || (options.categoryName || '').trim();
+  const tag = extractSkuTag(tagSource, fallbackTag);
+
+  const taken = new Set(
+    (options.existingSkus || []).map((s) => (s || '').trim().toUpperCase()).filter(Boolean)
+  );
+
+  const prefix = `BP-${typeCode}-${tag}`;
+  const validReuse =
+    options.reuseSuffix &&
+    /^[A-Z0-9]{4}$/.test(options.reuseSuffix) &&
+    /[A-Z]/.test(options.reuseSuffix) &&
+    /[0-9]/.test(options.reuseSuffix)
+      ? options.reuseSuffix
+      : '';
+
+  if (validReuse) {
+    const candidate = `${prefix}-${validReuse}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const candidate = `${prefix}-${randomSkuAlnum4()}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+
+  const tail = `${Date.now().toString(36).slice(-3).toUpperCase()}${SKU_DIGITS[Math.floor(Math.random() * SKU_DIGITS.length)]}`;
+  return `${prefix}-${tail}`.slice(0, 40);
 }
 
 export function getDiscountPercent(price: number, compareAtPrice?: number): number {
@@ -422,5 +527,77 @@ export function calculateRentalLateFee(
     refundToCustomer,
     amountDueFromCustomer,
     lateFeePaid: Boolean(rental.lateFeePaid),
+  };
+}
+
+export interface RentalAlertEntry {
+  rental: ClothingRental;
+  fee: RentalLateFeeBreakdown;
+  daysUntilDue: number;
+  kind: 'overdue' | 'due_today' | 'due_tomorrow';
+}
+
+export interface RentalAlertsSummary {
+  todayStr: string;
+  overdue: RentalAlertEntry[];
+  dueToday: RentalAlertEntry[];
+  dueTomorrow: RentalAlertEntry[];
+  dueSoon: RentalAlertEntry[];
+  totalEstimatedLateFee: number;
+  urgentCount: number;
+  totalAlertCount: number;
+}
+
+export function classifyRentalAlerts(
+  rentals: ClothingRental[],
+  settings: Pick<StoreSettings, 'rentalLateFeePerDay' | 'rentalGracePeriodDays'>,
+  todayOverride?: string
+): RentalAlertsSummary {
+  const todayStr = todayOverride || getLocalTodayIso();
+  const overdue: RentalAlertEntry[] = [];
+  const dueToday: RentalAlertEntry[] = [];
+  const dueTomorrow: RentalAlertEntry[] = [];
+
+  for (const rental of rentals) {
+    if (rental.status !== 'picked_up' && rental.status !== 'booked') continue;
+    if (!rental.endDate || !/^\d{4}-\d{2}-\d{2}$/.test(rental.endDate)) continue;
+    const daysUntilDue = diffCalendarDays(todayStr, rental.endDate);
+    if (daysUntilDue < 0) {
+      overdue.push({
+        rental,
+        fee: calculateRentalLateFee(rental, settings, todayStr),
+        daysUntilDue,
+        kind: 'overdue',
+      });
+    } else if (daysUntilDue === 0) {
+      dueToday.push({
+        rental,
+        fee: calculateRentalLateFee(rental, settings, todayStr),
+        daysUntilDue: 0,
+        kind: 'due_today',
+      });
+    } else if (daysUntilDue === 1) {
+      dueTomorrow.push({
+        rental,
+        fee: calculateRentalLateFee(rental, settings, todayStr),
+        daysUntilDue: 1,
+        kind: 'due_tomorrow',
+      });
+    }
+  }
+
+  overdue.sort((a, b) => a.daysUntilDue - b.daysUntilDue);
+  const dueSoon = [...dueToday, ...dueTomorrow];
+  const totalEstimatedLateFee = overdue.reduce((s, item) => s + item.fee.effectiveFee, 0);
+
+  return {
+    todayStr,
+    overdue,
+    dueToday,
+    dueTomorrow,
+    dueSoon,
+    totalEstimatedLateFee,
+    urgentCount: overdue.length + dueToday.length,
+    totalAlertCount: overdue.length + dueSoon.length,
   };
 }

@@ -584,6 +584,54 @@ export async function reviewPaymentProofAdmin(
   }
 }
 
+export async function recordManualPaymentAdmin(
+  order: Order,
+  method: string,
+  note: string,
+  pendingProofsForOrder: PaymentProof[] = []
+): Promise<void> {
+  const path = `orders/${order.orderCode}`;
+  try {
+    const cleanMethod = method.trim().slice(0, 60) || 'Tunai / Kasir';
+    const cleanNote = note.trim().slice(0, 120);
+    const manualTag = `[Bayar Manual: ${cleanMethod}${cleanNote ? ` - ${cleanNote}` : ''}]`;
+    const mergedNotes = [order.notes?.trim() || '', manualTag]
+      .filter(Boolean)
+      .join(' | ')
+      .slice(0, 500);
+    const nextStatus: OrderStatus =
+      order.status === 'new' || order.status === 'awaiting_payment'
+        ? 'processing'
+        : order.status;
+
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'orders', order.orderCode), {
+      paymentStatus: 'verified',
+      status: nextStatus,
+      notes: mergedNotes,
+      updatedAt: serverTimestamp(),
+    });
+    for (const proof of pendingProofsForOrder) {
+      if (proof.status === 'pending' && proof.orderCode === order.orderCode) {
+        batch.update(doc(db, 'paymentProofs', proof.id), {
+          status: 'verified',
+          reviewNote: `Dikonfirmasi bayar manual (${cleanMethod})${cleanNote ? `: ${cleanNote}` : ''}`.slice(0, 400),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+    await batch.commit();
+    await logActivity(
+      'MANUAL_PAYMENT',
+      `Pembayaran manual pesanan ${order.orderCode} (${cleanMethod}) dikonfirmasi.`,
+      'order',
+      order.orderCode
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 // ---------- Admin Profile ----------
 export async function fetchOrCreateAdminProfile(
   uid: string,

@@ -152,6 +152,7 @@ export type AdminTab =
   | 'orders'
   | 'payments'
   | 'customers'
+  | 'reports'
   | 'settings'
   | 'profile';
 

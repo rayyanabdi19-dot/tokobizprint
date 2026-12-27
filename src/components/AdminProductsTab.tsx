@@ -4,6 +4,7 @@ import {
   PackageOpen,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   Star,
   Tags,
@@ -14,6 +15,7 @@ import {
   IMAGE_PRESETS,
   PRODUCT_TYPE_SHORT,
   formatRupiah,
+  generateProductSku,
   getDiscountPercent,
   slugify,
 } from '../lib/constants';
@@ -63,6 +65,8 @@ export function AdminProductsTab({
   const [pDesc, setPDesc] = useState('');
   const [pSpecs, setPSpecs] = useState('');
   const [pImageUrl, setPImageUrl] = useState(IMAGE_PRESETS[0].url);
+  const [pSkuAuto, setPSkuAuto] = useState(true);
+  const [pSkuSuffix, setPSkuSuffix] = useState('');
   const [savingProduct, setSavingProduct] = useState(false);
 
   // Category form state
@@ -84,12 +88,62 @@ export function AdminProductsTab({
     });
   }, [products, typeFilter, searchQuery]);
 
+  const existingSkus = useMemo(
+    () =>
+      products
+        .filter((p) => p.id !== editingProductId)
+        .map((p) => p.sku || '')
+        .filter(Boolean),
+    [products, editingProductId]
+  );
+
+  const buildAutoSku = (
+    next: { type: ProductType; name: string; categoryId: string },
+    reuseSuffix?: string
+  ) => {
+    const cat = categories.find((c) => c.id === next.categoryId);
+    const sku = generateProductSku({
+      type: next.type,
+      name: next.name,
+      categoryId: cat?.id || '',
+      categoryName: cat?.name || '',
+      existingSkus,
+      reuseSuffix,
+    });
+    const suffix = sku.split('-').pop() || '';
+    return { sku, suffix };
+  };
+
+  const syncAutoSkuIfActive = (next: { type: ProductType; name: string; categoryId: string }) => {
+    if (editingProductId || !pSkuAuto) return;
+    const { sku, suffix } = buildAutoSku(next, pSkuSuffix);
+    setPSku(sku);
+    setPSkuSuffix(suffix);
+  };
+
+  const handleRegenerateSku = () => {
+    const { sku, suffix } = buildAutoSku({ type: pType, name: pName, categoryId: pCategoryId });
+    setPSku(sku);
+    setPSkuSuffix(suffix);
+    if (!editingProductId) setPSkuAuto(true);
+  };
+
   const openNewProduct = () => {
+    const initialCat = categories[0];
+    const initialSku = generateProductSku({
+      type: 'physical',
+      name: '',
+      categoryId: initialCat?.id || '',
+      categoryName: initialCat?.name || '',
+      existingSkus: products.map((p) => p.sku || '').filter(Boolean),
+    });
     setEditingProductId(null);
     setPName('');
-    setPSku('');
+    setPSku(initialSku);
+    setPSkuSuffix(initialSku.split('-').pop() || '');
+    setPSkuAuto(true);
     setPType('physical');
-    setPCategoryId(categories[0]?.id || '');
+    setPCategoryId(initialCat?.id || '');
     setPPrice('');
     setPCompareAtPrice('');
     setPRating('4.9');
@@ -108,6 +162,8 @@ export function AdminProductsTab({
     setEditingProductId(product.id);
     setPName(product.name);
     setPSku(product.sku || '');
+    setPSkuSuffix('');
+    setPSkuAuto(false);
     setPType(product.type);
     setPCategoryId(product.categoryId || '');
     setPPrice(String(product.price));
@@ -135,10 +191,19 @@ export function AdminProductsTab({
     setSavingProduct(true);
     try {
       const cat = categories.find((c) => c.id === pCategoryId);
+      const finalSku =
+        pSku.trim() ||
+        generateProductSku({
+          type: pType,
+          name: pName.trim(),
+          categoryId: cat?.id || '',
+          categoryName: cat?.name || '',
+          existingSkus,
+        });
       await saveProduct(
         {
           name: pName.trim(),
-          sku: pSku.trim(),
+          sku: finalSku.toUpperCase(),
           categoryId: cat?.id || '',
           categoryName: cat?.name || '',
           type: pType,
@@ -315,7 +380,11 @@ export function AdminProductsTab({
                     type="text"
                     required
                     value={pName}
-                    onChange={(e) => setPName(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPName(val);
+                      syncAutoSkuIfActive({ type: pType, name: val, categoryId: pCategoryId });
+                    }}
                     placeholder="Contoh: Kartu Nama Premium"
                     className="px-3.5 py-2.5 rounded-lg border border-outline-strong text-sm focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
                   />
@@ -324,7 +393,11 @@ export function AdminProductsTab({
                   <span className="text-xs font-medium text-on-surface">Tipe Produk</span>
                   <select
                     value={pType}
-                    onChange={(e) => setPType(e.target.value as ProductType)}
+                    onChange={(e) => {
+                      const nextType = e.target.value as ProductType;
+                      setPType(nextType);
+                      syncAutoSkuIfActive({ type: nextType, name: pName, categoryId: pCategoryId });
+                    }}
                     className="px-3.5 py-2.5 rounded-lg border border-outline-strong text-sm bg-surface focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
                   >
                     <option value="physical">Produk Fisik</option>
@@ -336,7 +409,11 @@ export function AdminProductsTab({
                   <span className="text-xs font-medium text-on-surface">Kategori</span>
                   <select
                     value={pCategoryId}
-                    onChange={(e) => setPCategoryId(e.target.value)}
+                    onChange={(e) => {
+                      const nextCatId = e.target.value;
+                      setPCategoryId(nextCatId);
+                      syncAutoSkuIfActive({ type: pType, name: pName, categoryId: nextCatId });
+                    }}
                     className="px-3.5 py-2.5 rounded-lg border border-outline-strong text-sm bg-surface focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
                   >
                     <option value="">Tanpa kategori</option>
@@ -347,16 +424,39 @@ export function AdminProductsTab({
                     ))}
                   </select>
                 </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-xs font-medium text-on-surface">SKU / Kode Produk</span>
-                  <input
-                    type="text"
-                    value={pSku}
-                    onChange={(e) => setPSku(e.target.value)}
-                    placeholder="BP-CARD-310"
-                    className="px-3.5 py-2.5 rounded-lg border border-outline-strong text-sm font-mono focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
-                  />
-                </label>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="product-sku-input" className="text-xs font-medium text-on-surface">
+                    SKU / Kode Produk (Otomatis)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="product-sku-input"
+                      type="text"
+                      value={pSku}
+                      onChange={(e) => {
+                        setPSku(e.target.value);
+                        setPSkuAuto(false);
+                      }}
+                      placeholder="BP-FSK-KNP-4K9M"
+                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-lg border border-outline-strong text-sm font-mono uppercase focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleRegenerateSku}
+                      title="Generate SKU baru"
+                      className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg border border-outline-strong bg-surface text-on-surface text-xs font-semibold hover:bg-surface-muted whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Acak</span>
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-on-surface-muted">
+                    Pembeda: <span className="font-mono font-semibold">FSK</span> Fisik ·{' '}
+                    <span className="font-mono font-semibold">DGT</span> Digital ·{' '}
+                    <span className="font-mono font-semibold">JSA</span> Jasa ·{' '}
+                    <span className="font-mono font-semibold">SWA</span> Sewa
+                  </p>
+                </div>
                 <label className="flex flex-col gap-1.5">
                   <span className="text-xs font-medium text-on-surface">Harga Jual (Rp)</span>
                   <input

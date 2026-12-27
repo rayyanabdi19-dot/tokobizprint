@@ -19,6 +19,7 @@ import {
   PAYMENT_STATUS_LABELS,
   RENTAL_STATUS_LABELS,
   calculateRentalLateFee,
+  classifyRentalAlerts,
   extractOrderCodeFromRentalNotes,
   formatDateTimeId,
   formatRupiah,
@@ -40,6 +41,7 @@ import type {
   StoreSettings,
 } from '../types';
 import { AdminRentalProductsSection } from './AdminRentalProductsSection';
+import { RentalAlertsBanner } from './RentalAlertsBanner';
 import { RentalReceiptModal } from './RentalReceiptModal';
 import { SafeImage } from './SafeImage';
 
@@ -259,6 +261,11 @@ export function AdminRentalsTab({
       return true;
     });
   }, [rentalHistory, historyFilter, searchQuery]);
+
+  const rentalAlerts = useMemo(
+    () => classifyRentalAlerts(rentals, settings, todayStr),
+    [rentals, settings, todayStr]
+  );
 
   const stats = useMemo(() => {
     const activeCount = rentals.filter((r) => r.status === 'picked_up').length;
@@ -954,6 +961,12 @@ export function AdminRentalsTab({
           </p>
         </article>
       </section>
+
+      <RentalAlertsBanner
+        alerts={rentalAlerts}
+        onOpenReceipt={(r) => setReceiptRental(r)}
+        onFilterOverdue={() => setStatusFilter('overdue')}
+      />
 
       {notice && (
         <div

@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CreditCard,
   ExternalLink,
+  FileSpreadsheet,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -25,6 +26,8 @@ interface AdminShellProps {
   settings: StoreSettings;
   activeTab: AdminTab;
   pendingPaymentsCount: number;
+  rentalAlertCount?: number;
+  rentalOverdueCount?: number;
   onSelectTab: (tab: AdminTab) => void;
   onNavigate: (route: AppRoute) => void;
   onSignOut: () => void;
@@ -61,6 +64,7 @@ const NAV_GROUPS: { id: string; label: string; items: NavItemDef[] }[] = [
       { id: 'orders', label: 'Pesanan', icon: ShoppingBag },
       { id: 'payments', label: 'Pembayaran', icon: CreditCard },
       { id: 'customers', label: 'Pelanggan', icon: Users },
+      { id: 'reports', label: 'Laporan', icon: FileSpreadsheet },
     ],
   },
   {
@@ -87,6 +91,8 @@ export function AdminShell({
   settings,
   activeTab,
   pendingPaymentsCount,
+  rentalAlertCount = 0,
+  rentalOverdueCount = 0,
   onSelectTab,
   onNavigate,
   onSignOut,
@@ -122,7 +128,7 @@ export function AdminShell({
     measureIndicator();
     const timer = window.setTimeout(measureIndicator, 390);
     return () => window.clearTimeout(timer);
-  }, [measureIndicator, collapsed, pendingPaymentsCount]);
+  }, [measureIndicator, collapsed, pendingPaymentsCount, rentalAlertCount]);
 
   useEffect(() => {
     const onResize = () => measureIndicator();
@@ -186,6 +192,7 @@ export function AdminShell({
       icon: mobileMenuOpen ? X : Menu,
       color: '#FB923C',
       glow: 'rgba(251, 146, 60, 0.58)',
+      hasDot: rentalAlertCount > 0,
       ariaLabel: mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka semua menu admin',
     },
     {
@@ -299,6 +306,17 @@ export function AdminShell({
                     {item.id === 'payments' && pendingPaymentsCount > 0 && (
                       <span className="font-mono text-[10px] tabular-nums">
                         ({pendingPaymentsCount})
+                      </span>
+                    )}
+                    {item.id === 'rentals' && rentalAlertCount > 0 && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] font-bold tabular-nums leading-none ${
+                          rentalOverdueCount > 0
+                            ? 'bg-error text-on-error'
+                            : 'bg-warning text-on-warning'
+                        }`}
+                      >
+                        {rentalAlertCount}
                       </span>
                     )}
                   </button>
@@ -447,7 +465,10 @@ export function AdminShell({
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const isActive = activeTab === item.id;
-                    const hasBadge = item.id === 'payments' && pendingPaymentsCount > 0;
+                    const hasPaymentBadge = item.id === 'payments' && pendingPaymentsCount > 0;
+                    const hasRentalBadge = item.id === 'rentals' && rentalAlertCount > 0;
+                    const badgeCount = hasPaymentBadge ? pendingPaymentsCount : rentalAlertCount;
+                    const hasBadge = hasPaymentBadge || hasRentalBadge;
                     return (
                       <button
                         key={item.id}
@@ -490,17 +511,27 @@ export function AdminShell({
                             className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] font-bold tabular-nums leading-none ${
                               isActive
                                 ? 'bg-white/25 text-white'
+                                : hasRentalBadge
+                                ? rentalOverdueCount > 0
+                                  ? 'bg-error text-on-error'
+                                  : 'bg-warning text-on-warning'
                                 : 'bg-brand-orange/15 text-primary dark:bg-brand-orange/25 dark:text-orange-300'
                             }`}
                           >
-                            {pendingPaymentsCount}
+                            {badgeCount}
                           </span>
                         )}
 
                         {hasBadge && collapsed && (
                           <span
                             aria-hidden="true"
-                            className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-brand-orange ring-2 ring-white dark:ring-zinc-900"
+                            className={`absolute top-2 right-2.5 w-2 h-2 rounded-full ring-2 ring-white dark:ring-zinc-900 ${
+                              hasRentalBadge
+                                ? rentalOverdueCount > 0
+                                  ? 'bg-error'
+                                  : 'bg-warning'
+                                : 'bg-brand-orange'
+                            }`}
                           />
                         )}
                       </button>

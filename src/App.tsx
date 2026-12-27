@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { AlertCircle, Check } from 'lucide-react';
-import { DEFAULT_STORE_SETTINGS, OLD_HERO_BANNER_PATH } from './lib/constants';
+import {
+  DEFAULT_STORE_SETTINGS,
+  OLD_HERO_BANNER_PATH,
+  classifyRentalAlerts,
+} from './lib/constants';
 import {
   auth,
   AUTHORIZED_OWNER_EMAIL,
@@ -42,6 +46,7 @@ import { AdminLoginPage } from './components/AdminLoginPage';
 import { AdminOrdersTab, AdminPaymentsTab } from './components/AdminOrdersPaymentsTab';
 import { AdminProductsTab } from './components/AdminProductsTab';
 import { AdminRentalsTab } from './components/AdminRentalsTab';
+import { AdminReportsTab } from './components/AdminReportsTab';
 import {
   AdminCustomersTab,
   AdminProfileTab,
@@ -159,6 +164,7 @@ function parseHashRoute(): AppRoute {
       'orders',
       'payments',
       'customers',
+      'reports',
       'settings',
       'profile',
     ];
@@ -527,6 +533,10 @@ function BizPrintApp() {
 
   const cartCount = cart.reduce((s, item) => s + item.quantity, 0);
   const pendingPaymentsCount = adminProofs.filter((p) => p.status === 'pending').length;
+  const rentalAlerts = useMemo(
+    () => classifyRentalAlerts(adminRentals, settings),
+    [adminRentals, settings]
+  );
 
   // Prevent login flash while Firebase Auth restores session
   if (!authReady && (route.page === 'admin' || route.page === 'admin-login')) {
@@ -562,6 +572,8 @@ function BizPrintApp() {
         settings={settings}
         activeTab={route.tab}
         pendingPaymentsCount={pendingPaymentsCount}
+        rentalAlertCount={rentalAlerts.totalAlertCount}
+        rentalOverdueCount={rentalAlerts.overdue.length}
         onSelectTab={(tab) => navigate({ page: 'admin', tab })}
         onNavigate={navigate}
         onSignOut={() => void handleSignOut()}
@@ -601,7 +613,9 @@ function BizPrintApp() {
                 orders={adminOrders}
                 proofs={adminProofs}
                 logs={adminLogs}
+                settings={settings}
                 onSelectTab={(tab) => navigate({ page: 'admin', tab })}
+                onRefresh={refreshAdminData}
               />
             )}
             {(route.tab === 'products' || route.tab === 'categories') && (
@@ -640,6 +654,13 @@ function BizPrintApp() {
               />
             )}
             {route.tab === 'customers' && <AdminCustomersTab orders={adminOrders} />}
+            {route.tab === 'reports' && (
+              <AdminReportsTab
+                orders={adminOrders}
+                rentals={adminRentals}
+                settings={settings}
+              />
+            )}
             {route.tab === 'settings' && (
               <AdminSettingsTab
                 settings={settings}

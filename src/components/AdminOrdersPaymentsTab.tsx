@@ -1,6 +1,7 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Banknote,
   CheckCircle2,
   ClipboardList,
   Download,
@@ -37,6 +38,7 @@ import {
   uploadOrderDeliverableFile,
 } from '../lib/storeService';
 import type { Order, OrderDeliverable, OrderStatus, PaymentProof } from '../types';
+import { ManualPaymentModal } from './ManualPaymentModal';
 import { SafeImage } from './SafeImage';
 
 interface AdminOrdersTabProps {
@@ -991,8 +993,21 @@ export function AdminPaymentsTab({ proofs, orders, storeName, onRefresh }: Admin
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [waPrompt, setWaPrompt] = useState<{ label: string; href: string } | null>(null);
+  const [manualPayOrder, setManualPayOrder] = useState<Order | null>(null);
 
   const orderMap = useMemo(() => new Map(orders.map((o) => [o.orderCode, o])), [orders]);
+
+  const unpaidOrders = useMemo(
+    () =>
+      orders.filter(
+        (o) =>
+          o.status !== 'cancelled' &&
+          (o.paymentStatus === 'unpaid' ||
+            o.paymentStatus === 'pending_verification' ||
+            o.paymentStatus === 'rejected')
+      ),
+    [orders]
+  );
 
   const summary = useMemo(() => {
     const pending = proofs.filter((p) => p.status === 'pending').length;
@@ -1089,6 +1104,53 @@ export function AdminPaymentsTab({ proofs, orders, storeName, onRefresh }: Admin
         </article>
       </section>
 
+      {/* Unpaid Orders — Manual Payment Confirmation */}
+      {unpaidOrders.length > 0 && (
+        <section className="rounded-xl border border-outline bg-surface p-4 sm:p-5 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-outline">
+            <div>
+              <h2 className="text-sm font-bold text-on-surface">
+                Pesanan Belum Bayar / Menunggu Konfirmasi ({unpaidOrders.length})
+              </h2>
+              <p className="text-xs text-on-surface-muted">
+                Gunakan aksi <strong>Bayar Manual</strong> jika pelanggan membayar tunai di toko, transfer langsung, QRIS, atau e-wallet tanpa unggah bukti.
+              </p>
+            </div>
+          </div>
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {unpaidOrders.map((ord) => (
+              <li
+                key={ord.orderCode}
+                className="rounded-lg border border-outline bg-surface-muted p-3 flex items-center justify-between gap-3 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-on-surface truncate">
+                    {ord.customerName}{' '}
+                    <span className="font-mono text-[11px] font-normal text-on-surface-muted">
+                      ({ord.orderCode})
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-on-surface-muted">
+                    <span className="font-mono font-bold text-on-surface tabular-nums">
+                      {formatRupiah(ord.totalAmount)}
+                    </span>{' '}
+                    · {PAYMENT_STATUS_LABELS[ord.paymentStatus]}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setManualPayOrder(ord)}
+                  className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-lg bg-brand-orange text-on-brand-orange text-[11px] font-semibold hover:bg-brand-orange-hover whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Banknote className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Bayar Manual</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Payment Queue Mobile Cards (< md) */}
       <section className="md:hidden flex flex-col gap-3">
         {proofs.length === 0 ? (
@@ -1132,21 +1194,32 @@ export function AdminPaymentsTab({ proofs, orders, storeName, onRefresh }: Admin
               </div>
               <div className="pt-2.5 border-t border-outline">
                 {proof.status === 'pending' ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={processingId === proof.id}
                       onClick={() => void handleDecision(proof, 'verified')}
-                      className="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-lg bg-success text-on-success text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-lg bg-success text-on-success text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Setujui</span>
                     </button>
+                    {orderMap.get(proof.orderCode) && (
+                      <button
+                        type="button"
+                        disabled={processingId === proof.id}
+                        onClick={() => setManualPayOrder(orderMap.get(proof.orderCode)!)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-lg bg-brand-orange text-on-brand-orange text-xs font-semibold hover:bg-brand-orange-hover disabled:opacity-50 cursor-pointer"
+                      >
+                        <Banknote className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Bayar Manual</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={processingId === proof.id}
                       onClick={() => void handleDecision(proof, 'rejected')}
-                      className="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-lg border border-error text-error text-xs font-semibold hover:bg-error-container disabled:opacity-50 cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-lg border border-error text-error text-xs font-semibold hover:bg-error-container disabled:opacity-50 cursor-pointer"
                     >
                       <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Tolak</span>
@@ -1254,21 +1327,32 @@ export function AdminPaymentsTab({ proofs, orders, storeName, onRefresh }: Admin
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {proof.status === 'pending' ? (
-                      <div className="inline-flex items-center gap-2">
+                      <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
                           disabled={processingId === proof.id}
                           onClick={() => void handleDecision(proof, 'verified')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-success text-on-success text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-success text-on-success text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Setujui</span>
                         </button>
+                        {orderMap.get(proof.orderCode) && (
+                          <button
+                            type="button"
+                            disabled={processingId === proof.id}
+                            onClick={() => setManualPayOrder(orderMap.get(proof.orderCode)!)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-orange text-on-brand-orange text-xs font-semibold hover:bg-brand-orange-hover disabled:opacity-50 cursor-pointer"
+                          >
+                            <Banknote className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Bayar Manual</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={processingId === proof.id}
                           onClick={() => void handleDecision(proof, 'rejected')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-error text-error text-xs font-semibold hover:bg-error-container disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-error text-error text-xs font-semibold hover:bg-error-container disabled:opacity-50 cursor-pointer"
                         >
                           <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Tolak</span>
@@ -1307,6 +1391,18 @@ export function AdminPaymentsTab({ proofs, orders, storeName, onRefresh }: Admin
           </tbody>
         </table>
       </section>
+
+      {manualPayOrder && (
+        <ManualPaymentModal
+          order={manualPayOrder}
+          pendingProofs={proofs.filter(
+            (p) => p.status === 'pending' && p.orderCode === manualPayOrder.orderCode
+          )}
+          storeName={storeName}
+          onClose={() => setManualPayOrder(null)}
+          onConfirmed={onRefresh}
+        />
+      )}
     </div>
   );
 }
