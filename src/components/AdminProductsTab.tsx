@@ -5,7 +5,6 @@ import {
   Pencil,
   Plus,
   Search,
-  Sparkles,
   Star,
   Tags,
   Trash2,
@@ -14,7 +13,6 @@ import {
 import {
   IMAGE_PRESETS,
   PRODUCT_TYPE_SHORT,
-  SAMPLE_SEED_PRODUCTS,
   formatRupiah,
   getDiscountPercent,
   slugify,
@@ -33,8 +31,6 @@ interface AdminProductsTabProps {
   mode: 'products' | 'categories';
   products: Product[];
   categories: Category[];
-  seeding: boolean;
-  onSeedCatalog: () => Promise<{ categoriesAdded: number; productsAdded: number }>;
   onRefresh: () => Promise<void>;
   onSwitchMode: (mode: 'products' | 'categories') => void;
 }
@@ -43,8 +39,6 @@ export function AdminProductsTab({
   mode,
   products,
   categories,
-  seeding,
-  onSeedCatalog,
   onRefresh,
   onSwitchMode,
 }: AdminProductsTabProps) {
@@ -89,31 +83,6 @@ export function AdminProductsTab({
       return true;
     });
   }, [products, typeFilter, searchQuery]);
-
-  const missingSamplesCount = useMemo(() => {
-    const existingMap = new Map(products.map((p) => [p.id, p]));
-    return SAMPLE_SEED_PRODUCTS.filter((p) => {
-      const existing = existingMap.get(p.id);
-      return !existing || (!existing.compareAtPrice && !existing.rating);
-    }).length;
-  }, [products]);
-
-  const handleLoadSamples = async () => {
-    setError('');
-    setNotice('');
-    try {
-      const res = await onSeedCatalog();
-      if (res.productsAdded === 0 && res.categoriesAdded === 0) {
-        setNotice('Semua contoh produk sudah tersedia di katalog.');
-      } else {
-        setNotice(
-          `${res.productsAdded} produk contoh & ${res.categoriesAdded} kategori baru berhasil ditambahkan.`
-        );
-      }
-    } catch {
-      setError('Gagal memuat produk contoh.');
-    }
-  };
 
   const openNewProduct = () => {
     setEditingProductId(null);
@@ -259,19 +228,6 @@ export function AdminProductsTab({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          {missingSamplesCount > 0 && (
-            <button
-              type="button"
-              disabled={seeding}
-              onClick={() => void handleLoadSamples()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-container text-on-primary-container border border-outline text-xs font-semibold hover:opacity-90 disabled:opacity-60 whitespace-nowrap cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
-              <span>
-                {seeding ? 'Memuat...' : `Muat Contoh (${missingSamplesCount})`}
-              </span>
-            </button>
-          )}
           <button
             type="button"
             onClick={() => {

@@ -324,6 +324,8 @@ export function AdminSettingsTab({
     bankAccountNumber: settings.bankAccountNumber,
     bankAccountHolder: settings.bankAccountHolder,
     paymentGatewayUrl: settings.paymentGatewayUrl || '',
+    rentalLateFeePerDay: settings.rentalLateFeePerDay ?? 25000,
+    rentalGracePeriodDays: settings.rentalGracePeriodDays ?? 0,
   });
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -371,6 +373,8 @@ export function AdminSettingsTab({
       bankAccountNumber: settings.bankAccountNumber,
       bankAccountHolder: settings.bankAccountHolder,
       paymentGatewayUrl: settings.paymentGatewayUrl || '',
+      rentalLateFeePerDay: settings.rentalLateFeePerDay ?? 25000,
+      rentalGracePeriodDays: settings.rentalGracePeriodDays ?? 0,
     });
   }, [settings]);
 
@@ -519,6 +523,14 @@ export function AdminSettingsTab({
     const nextSettingsForm = {
       ...form,
       bannerUrl: primaryBannerUrl,
+      rentalLateFeePerDay: Math.min(
+        100_000_000,
+        Math.max(0, Math.round(Number(form.rentalLateFeePerDay) || 0))
+      ),
+      rentalGracePeriodDays: Math.min(
+        30,
+        Math.max(0, Math.round(Number(form.rentalGracePeriodDays) || 0))
+      ),
     };
 
     try {
@@ -1076,6 +1088,85 @@ export function AdminSettingsTab({
             Jika diisi, pembeli akan melihat tombol pembayaran online (Midtrans, Xendit, Duitku, QRIS, dll.) di halaman konfirmasi checkout dan status pesanan.
           </span>
         </label>
+      </section>
+
+      {/* Rental Late Fee Rules */}
+      <section className="bg-surface rounded-xl border border-outline p-5 sm:p-6 flex flex-col gap-4">
+        <div>
+          <h2 className="text-sm font-semibold text-on-surface">
+            Aturan Denda Keterlambatan Sewa
+          </h2>
+          <p className="text-xs text-on-surface-muted mt-0.5">
+            Tarif ini dipakai otomatis saat menghitung denda keterlambatan pengembalian dan mencetak struk tagihan di menu Sewa.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-on-surface">
+              Denda per Hari per Set (Rp)
+            </span>
+            <input
+              type="number"
+              min={0}
+              max={100000000}
+              step={1000}
+              value={form.rentalLateFeePerDay ?? 0}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  rentalLateFeePerDay: Math.max(0, Number(e.target.value) || 0),
+                })
+              }
+              className="px-3.5 py-2.5 rounded-lg border border-outline-strong font-mono text-base sm:text-sm tabular-nums focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
+            />
+            <span className="text-[11px] text-on-surface-muted">
+              Isi 0 jika toko tidak mengenakan denda keterlambatan.
+            </span>
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-on-surface">
+              Masa Toleransi (Hari)
+            </span>
+            <input
+              type="number"
+              min={0}
+              max={30}
+              step={1}
+              value={form.rentalGracePeriodDays ?? 0}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  rentalGracePeriodDays: Math.min(30, Math.max(0, Math.round(Number(e.target.value) || 0))),
+                })
+              }
+              className="px-3.5 py-2.5 rounded-lg border border-outline-strong font-mono text-base sm:text-sm tabular-nums focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
+            />
+            <span className="text-[11px] text-on-surface-muted">
+              Jumlah hari keterlambatan bebas denda sebelum tarif mulai dihitung.
+            </span>
+          </label>
+        </div>
+        <div className="rounded-lg border border-outline bg-surface-muted px-4 py-3 text-xs text-on-surface-muted">
+          <span className="font-semibold text-on-surface">Simulasi:</span> Jika 1 set terlambat{' '}
+          <strong className="text-on-surface">3 hari</strong> dengan tarif{' '}
+          <strong className="font-mono text-on-surface tabular-nums">
+            {formatRupiah(Number(form.rentalLateFeePerDay) || 0)}
+          </strong>
+          /hari/set dan toleransi{' '}
+          <strong className="text-on-surface">{Number(form.rentalGracePeriodDays) || 0} hari</strong>, maka
+          hari kena denda ={' '}
+          <strong className="text-on-surface">
+            {Math.max(0, 3 - (Number(form.rentalGracePeriodDays) || 0))} hari
+          </strong>{' '}
+          dan total denda ={' '}
+          <strong className="font-mono text-on-surface tabular-nums">
+            {formatRupiah(
+              Math.max(0, 3 - (Number(form.rentalGracePeriodDays) || 0)) *
+                Math.max(0, Number(form.rentalLateFeePerDay) || 0)
+            )}
+          </strong>
+          .
+        </div>
       </section>
     </form>
 

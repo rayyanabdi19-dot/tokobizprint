@@ -468,7 +468,7 @@ export function PublicStorePage({
                 Katalog belum memiliki produk aktif
               </h3>
               <p className="text-sm text-on-surface-muted max-w-md">
-                Pemilik toko dapat menambahkan produk fisik, produk digital, dan jasa—atau memuat katalog contoh—melalui Admin Dashboard.
+                Pemilik toko dapat menambahkan produk fisik, produk digital, dan jasa melalui Admin Dashboard.
               </p>
               <button
                 type="button"

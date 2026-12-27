@@ -31,6 +31,8 @@ export interface StoreSettings {
   bankAccountNumber: string;
   bankAccountHolder: string;
   paymentGatewayUrl: string;
+  rentalLateFeePerDay?: number;
+  rentalGracePeriodDays?: number;
   updatedAt?: Date | null;
 }
 
@@ -228,6 +230,11 @@ export interface ClothingRental {
   depositStatus: DepositStatus;
   status: RentalStatus;
   notes?: string;
+  actualReturnDate?: string; // YYYY-MM-DD
+  lateDays?: number;
+  lateFeeAmount?: number;
+  lateFeeRateApplied?: number;
+  lateFeePaid?: boolean;
   createdAt?: Date | null;
   updatedAt?: Date | null;
 }

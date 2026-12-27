@@ -17,8 +17,6 @@ import {
 import {
   DEFAULT_STORE_SETTINGS,
   OLD_HERO_BANNER_PATH,
-  SAMPLE_SEED_CATEGORIES,
-  SAMPLE_SEED_PRODUCTS,
   generateRentalCode,
 } from './constants';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
@@ -82,6 +80,28 @@ function mapStoreSettings(raw?: Record<string, unknown>): StoreSettings {
     bankAccountNumber: String(raw.bankAccountNumber ?? DEFAULT_STORE_SETTINGS.bankAccountNumber),
     bankAccountHolder: String(raw.bankAccountHolder ?? DEFAULT_STORE_SETTINGS.bankAccountHolder),
     paymentGatewayUrl: String(raw.paymentGatewayUrl ?? DEFAULT_STORE_SETTINGS.paymentGatewayUrl),
+    rentalLateFeePerDay: Math.max(
+      0,
+      Math.min(
+        100_000_000,
+        Math.round(
+          typeof raw.rentalLateFeePerDay === 'number'
+            ? raw.rentalLateFeePerDay
+            : Number(raw.rentalLateFeePerDay ?? DEFAULT_STORE_SETTINGS.rentalLateFeePerDay ?? 0) || 0
+        )
+      )
+    ),
+    rentalGracePeriodDays: Math.max(
+      0,
+      Math.min(
+        30,
+        Math.round(
+          typeof raw.rentalGracePeriodDays === 'number'
+            ? raw.rentalGracePeriodDays
+            : Number(raw.rentalGracePeriodDays ?? DEFAULT_STORE_SETTINGS.rentalGracePeriodDays ?? 0) || 0
+        )
+      )
+    ),
     updatedAt: toDate(raw.updatedAt),
   };
 }
@@ -120,6 +140,14 @@ export async function saveStoreSettings(settings: Omit<StoreSettings, 'updatedAt
       bankAccountNumber: settings.bankAccountNumber.trim().slice(0, 60),
       bankAccountHolder: settings.bankAccountHolder.trim().slice(0, 120),
       paymentGatewayUrl: (settings.paymentGatewayUrl || '').trim().slice(0, 500),
+      rentalLateFeePerDay: Math.min(
+        100_000_000,
+        Math.max(0, Math.round(Number(settings.rentalLateFeePerDay) || 0))
+      ),
+      rentalGracePeriodDays: Math.min(
+        30,
+        Math.max(0, Math.round(Number(settings.rentalGracePeriodDays) || 0))
+      ),
       updatedAt: serverTimestamp(),
     });
     await logActivity(
@@ -666,90 +694,6 @@ export async function fetchActivityLogsAdmin(): Promise<ActivityLog[]> {
   }
 }
 
-// ---------- Explicit Catalog Seeder (Admin Button Only, Non-Destructive) ----------
-export async function seedSampleCatalog(): Promise<{ categoriesAdded: number; productsAdded: number }> {
-  const seedMetaRef = doc(db, 'meta', 'seed');
-  try {
-    const [existingCatsSnap, existingProdsSnap] = await Promise.all([
-      getDocs(collection(db, 'categories')),
-      getDocs(collection(db, 'products')),
-    ]);
-    const existingCatIds = new Set(existingCatsSnap.docs.map((d) => d.id));
-    const existingProdMap = new Map(existingProdsSnap.docs.map((d) => [d.id, d.data()]));
-    const existingProdIds = new Set(existingProdMap.keys());
-
-    const missingCategories = SAMPLE_SEED_CATEGORIES.filter((c) => !existingCatIds.has(c.id));
-    const missingProducts = SAMPLE_SEED_PRODUCTS.filter((p) => !existingProdIds.has(p.id));
-    const enrichProducts = SAMPLE_SEED_PRODUCTS.filter((p) => {
-      const existing = existingProdMap.get(p.id);
-      if (!existing) return false;
-      return !existing.compareAtPrice && !existing.rating;
-    });
-
-    if (missingCategories.length === 0 && missingProducts.length === 0 && enrichProducts.length === 0) {
-      return { categoriesAdded: 0, productsAdded: 0 };
-    }
-
-    const batch = writeBatch(db);
-    for (const cat of missingCategories) {
-      batch.set(doc(db, 'categories', cat.id), {
-        name: cat.name,
-        slug: cat.slug,
-        type: cat.type,
-        description: cat.description,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const prod of missingProducts) {
-      batch.set(doc(db, 'products', prod.id), {
-        name: prod.name,
-        sku: prod.sku,
-        categoryId: prod.categoryId,
-        categoryName: prod.categoryName,
-        type: prod.type,
-        price: prod.price,
-        compareAtPrice: prod.compareAtPrice || 0,
-        rating: prod.rating || 0,
-        reviewCount: prod.reviewCount || 0,
-        stock: prod.stock,
-        active: prod.active,
-        description: prod.description,
-        specs: prod.specs,
-        imageUrl: prod.imageUrl,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const prod of enrichProducts) {
-      batch.update(doc(db, 'products', prod.id), {
-        compareAtPrice: prod.compareAtPrice || 0,
-        rating: prod.rating || 0,
-        reviewCount: prod.reviewCount || 0,
-        updatedAt: serverTimestamp(),
-      });
-    }
-    batch.set(seedMetaRef, {
-      seededAt: serverTimestamp(),
-      seededBy: auth.currentUser?.email || 'owner',
-      version: '2.0',
-    });
-    await batch.commit();
-    await logActivity(
-      'SEED_SAMPLE_CATALOG',
-      `${missingCategories.length} kategori dan ${missingProducts.length} produk contoh baru dimuat.`,
-      'meta',
-      'seed'
-    );
-    return {
-      categoriesAdded: missingCategories.length,
-      productsAdded: missingProducts.length,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'meta/seed');
-  }
-}
-
 // ---------- Database Backup & 1-Click Rollback (Admin Only) ----------
 function sanitizeSettingsForBackup(settings: StoreSettings): Omit<StoreSettings, 'updatedAt'> {
   return {
@@ -771,6 +715,14 @@ function sanitizeSettingsForBackup(settings: StoreSettings): Omit<StoreSettings,
     bankAccountNumber: settings.bankAccountNumber.trim().slice(0, 60),
     bankAccountHolder: settings.bankAccountHolder.trim().slice(0, 120),
     paymentGatewayUrl: (settings.paymentGatewayUrl || '').trim().slice(0, 500),
+    rentalLateFeePerDay: Math.min(
+      100_000_000,
+      Math.max(0, Math.round(Number(settings.rentalLateFeePerDay) || 0))
+    ),
+    rentalGracePeriodDays: Math.min(
+      30,
+      Math.max(0, Math.round(Number(settings.rentalGracePeriodDays) || 0))
+    ),
   };
 }
 
@@ -1371,6 +1323,17 @@ export async function fetchAllRentalsAdmin(): Promise<ClothingRental[]> {
         depositStatus: (data.depositStatus as DepositStatus) || 'held',
         status: (data.status as RentalStatus) || 'booked',
         notes: data.notes ? String(data.notes) : '',
+        actualReturnDate: data.actualReturnDate ? String(data.actualReturnDate) : '',
+        lateDays: typeof data.lateDays === 'number' ? Math.max(0, Math.round(data.lateDays)) : undefined,
+        lateFeeAmount:
+          typeof data.lateFeeAmount === 'number'
+            ? Math.max(0, Math.round(data.lateFeeAmount))
+            : undefined,
+        lateFeeRateApplied:
+          typeof data.lateFeeRateApplied === 'number'
+            ? Math.max(0, Math.round(data.lateFeeRateApplied))
+            : undefined,
+        lateFeePaid: Boolean(data.lateFeePaid),
         createdAt: toDate(data.createdAt),
         updatedAt: toDate(data.updatedAt),
       };
@@ -1403,6 +1366,17 @@ export async function saveRentalAdmin(
       depositStatus: input.depositStatus,
       status: input.status,
       notes: (input.notes || '').trim().slice(0, 500),
+      actualReturnDate: (input.actualReturnDate || '').trim(),
+      lateDays: Math.min(3650, Math.max(0, Math.round(Number(input.lateDays) || 0))),
+      lateFeeAmount: Math.min(
+        1_000_000_000,
+        Math.max(0, Math.round(Number(input.lateFeeAmount) || 0))
+      ),
+      lateFeeRateApplied: Math.min(
+        100_000_000,
+        Math.max(0, Math.round(Number(input.lateFeeRateApplied) || 0))
+      ),
+      lateFeePaid: Boolean(input.lateFeePaid),
       updatedAt: serverTimestamp(),
     };
     if (existing) {
@@ -1433,7 +1407,15 @@ export async function saveRentalAdmin(
 
 export async function updateRentalQuickStatusAdmin(
   rental: ClothingRental,
-  patch: { status?: RentalStatus; depositStatus?: DepositStatus }
+  patch: {
+    status?: RentalStatus;
+    depositStatus?: DepositStatus;
+    actualReturnDate?: string;
+    lateDays?: number;
+    lateFeeAmount?: number;
+    lateFeeRateApplied?: number;
+    lateFeePaid?: boolean;
+  }
 ): Promise<void> {
   const path = `rentals/${rental.id}`;
   try {
@@ -1452,6 +1434,20 @@ export async function updateRentalQuickStatusAdmin(
       status: patch.status ?? rental.status,
       depositStatus: patch.depositStatus ?? rental.depositStatus,
       notes: (rental.notes || '').trim().slice(0, 500),
+      actualReturnDate: (patch.actualReturnDate ?? rental.actualReturnDate ?? '').trim(),
+      lateDays: Math.min(
+        3650,
+        Math.max(0, Math.round(patch.lateDays ?? rental.lateDays ?? 0))
+      ),
+      lateFeeAmount: Math.min(
+        1_000_000_000,
+        Math.max(0, Math.round(patch.lateFeeAmount ?? rental.lateFeeAmount ?? 0))
+      ),
+      lateFeeRateApplied: Math.min(
+        100_000_000,
+        Math.max(0, Math.round(patch.lateFeeRateApplied ?? rental.lateFeeRateApplied ?? 0))
+      ),
+      lateFeePaid: patch.lateFeePaid ?? Boolean(rental.lateFeePaid),
       updatedAt: serverTimestamp(),
     });
     await logActivity(

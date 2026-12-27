@@ -20,7 +20,6 @@ import {
   fetchOrCreateAdminProfile,
   fetchProductById,
   fetchStoreSettings,
-  seedSampleCatalog,
   syncOrderRentalsAdmin,
   syncOrderReviewsAdmin,
 } from './lib/storeService';
@@ -257,7 +256,6 @@ function BizPrintApp() {
   const [adminLogs, setAdminLogs] = useState<ActivityLog[]>([]);
   const [adminLoading, setAdminLoading] = useState(false);
   const [adminError, setAdminError] = useState('');
-  const [seeding, setSeeding] = useState(false);
 
   const isAuthorizedAdmin =
     Boolean(currentUser?.emailVerified) && currentUser?.email === AUTHORIZED_OWNER_EMAIL;
@@ -516,24 +514,6 @@ function BizPrintApp() {
     setCart((prev) => prev.filter((i) => i.product.id !== productId));
   }, []);
 
-  const handleSeedCatalog = useCallback(async () => {
-    setSeeding(true);
-    try {
-      const result = await seedSampleCatalog();
-      await refreshAdminData();
-      if (result.productsAdded > 0 || result.categoriesAdded > 0) {
-        showToast(
-          `${result.productsAdded} produk contoh & ${result.categoriesAdded} kategori ditambahkan.`
-        );
-      } else {
-        showToast('Semua produk contoh sudah tersedia.');
-      }
-      return result;
-    } finally {
-      setSeeding(false);
-    }
-  }, [refreshAdminData, showToast]);
-
   const handleSignOut = useCallback(async () => {
     await signOut(auth);
     setAdminProfile(null);
@@ -621,8 +601,6 @@ function BizPrintApp() {
                 orders={adminOrders}
                 proofs={adminProofs}
                 logs={adminLogs}
-                seeding={seeding}
-                onSeedCatalog={handleSeedCatalog}
                 onSelectTab={(tab) => navigate({ page: 'admin', tab })}
               />
             )}
@@ -631,8 +609,6 @@ function BizPrintApp() {
                 mode={route.tab}
                 products={adminProducts}
                 categories={categories}
-                seeding={seeding}
-                onSeedCatalog={handleSeedCatalog}
                 onRefresh={refreshAdminData}
                 onSwitchMode={(mode) => navigate({ page: 'admin', tab: mode })}
               />
@@ -643,6 +619,7 @@ function BizPrintApp() {
                 orders={adminOrders}
                 products={adminProducts}
                 categories={categories}
+                settings={settings}
                 onOpenOrders={() => navigate({ page: 'admin', tab: 'orders' })}
                 onRefresh={refreshAdminData}
               />

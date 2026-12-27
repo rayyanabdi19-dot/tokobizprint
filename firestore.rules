@@ -59,7 +59,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'storeName', 'tagline', 'description', 'themeColor', 'logoUrl', 'bannerUrl',
           'whatsapp', 'email', 'instagram', 'facebook', 'businessHours', 'address',
-          'bankName', 'bankAccountNumber', 'bankAccountHolder', 'paymentGatewayUrl', 'updatedAt'
+          'bankName', 'bankAccountNumber', 'bankAccountHolder', 'paymentGatewayUrl',
+          'rentalLateFeePerDay', 'rentalGracePeriodDays', 'updatedAt'
         ])
         && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 80
         && (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 120))
@@ -77,6 +78,8 @@ service cloud.firestore {
         && (!('bankAccountNumber' in data) || (data.bankAccountNumber is string && data.bankAccountNumber.size() <= 60))
         && (!('bankAccountHolder' in data) || (data.bankAccountHolder is string && data.bankAccountHolder.size() <= 120))
         && (!('paymentGatewayUrl' in data) || (data.paymentGatewayUrl is string && data.paymentGatewayUrl.size() <= 500 && (data.paymentGatewayUrl.size() == 0 || data.paymentGatewayUrl.matches('^https?://.*'))))
+        && (!('rentalLateFeePerDay' in data) || (data.rentalLateFeePerDay is number && data.rentalLateFeePerDay >= 0 && data.rentalLateFeePerDay <= 100000000))
+        && (!('rentalGracePeriodDays' in data) || (data.rentalGracePeriodDays is number && data.rentalGracePeriodDays >= 0 && data.rentalGracePeriodDays <= 30))
         && data.updatedAt is timestamp;
     }
 
@@ -220,6 +223,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'rentalCode', 'customerName', 'customerPhone', 'productId', 'productName', 'size', 'quantity',
           'startDate', 'endDate', 'rentalPrice', 'depositAmount', 'depositStatus', 'status', 'notes',
+          'actualReturnDate', 'lateDays', 'lateFeeAmount', 'lateFeeRateApplied', 'lateFeePaid',
           'createdAt', 'updatedAt'
         ])
         && data.rentalCode is string && data.rentalCode.matches('^SW-[A-Z0-9]{5}$')
@@ -236,6 +240,11 @@ service cloud.firestore {
         && data.depositStatus in ['held', 'returned', 'forfeited']
         && data.status in ['booked', 'picked_up', 'returned', 'cancelled']
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && (!('actualReturnDate' in data) || (data.actualReturnDate is string && (data.actualReturnDate.size() == 0 || data.actualReturnDate.matches('^\\d{4}-\\d{2}-\\d{2}$'))))
+        && (!('lateDays' in data) || (data.lateDays is number && data.lateDays >= 0 && data.lateDays <= 3650))
+        && (!('lateFeeAmount' in data) || (data.lateFeeAmount is number && data.lateFeeAmount >= 0 && data.lateFeeAmount <= 1000000000))
+        && (!('lateFeeRateApplied' in data) || (data.lateFeeRateApplied is number && data.lateFeeRateApplied >= 0 && data.lateFeeRateApplied <= 100000000))
+        && (!('lateFeePaid' in data) || data.lateFeePaid is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -303,7 +312,8 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'storeName', 'tagline', 'description', 'themeColor', 'logoUrl', 'bannerUrl',
           'whatsapp', 'email', 'instagram', 'facebook', 'businessHours', 'address',
-          'bankName', 'bankAccountNumber', 'bankAccountHolder', 'paymentGatewayUrl', 'updatedAt'
+          'bankName', 'bankAccountNumber', 'bankAccountHolder', 'paymentGatewayUrl',
+          'rentalLateFeePerDay', 'rentalGracePeriodDays', 'updatedAt'
         ]);
       allow delete: if false;
 

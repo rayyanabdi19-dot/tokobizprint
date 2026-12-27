@@ -6,6 +6,7 @@ import {
   MessageCircle,
   Pencil,
   Plus,
+  ReceiptText,
   Search,
   Shirt,
   Trash2,
@@ -17,6 +18,7 @@ import {
   ORDER_STATUS_LABELS,
   PAYMENT_STATUS_LABELS,
   RENTAL_STATUS_LABELS,
+  calculateRentalLateFee,
   extractOrderCodeFromRentalNotes,
   formatDateTimeId,
   formatRupiah,
@@ -35,8 +37,10 @@ import type {
   Order,
   Product,
   RentalStatus,
+  StoreSettings,
 } from '../types';
 import { AdminRentalProductsSection } from './AdminRentalProductsSection';
+import { RentalReceiptModal } from './RentalReceiptModal';
 import { SafeImage } from './SafeImage';
 
 interface AdminRentalsTabProps {
@@ -44,6 +48,7 @@ interface AdminRentalsTabProps {
   orders: Order[];
   products: Product[];
   categories: Category[];
+  settings: StoreSettings;
   onOpenOrders: () => void;
   onRefresh: () => Promise<void>;
 }
@@ -91,6 +96,7 @@ export function AdminRentalsTab({
   orders,
   products,
   categories,
+  settings,
   onOpenOrders,
   onRefresh,
 }: AdminRentalsTabProps) {
@@ -102,6 +108,7 @@ export function AdminRentalsTab({
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [receiptRental, setReceiptRental] = useState<ClothingRental | null>(null);
 
   // Form panel state
   const [formOpen, setFormOpen] = useState(false);
@@ -119,6 +126,10 @@ export function AdminRentalsTab({
   const [depositStatus, setDepositStatus] = useState<DepositStatus>('held');
   const [status, setStatus] = useState<RentalStatus>('booked');
   const [notes, setNotes] = useState('');
+  const [actualReturnDate, setActualReturnDate] = useState('');
+  const [lateDays, setLateDays] = useState('0');
+  const [lateFeeAmount, setLateFeeAmount] = useState('0');
+  const [lateFeePaid, setLateFeePaid] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const rentalProductOptions = useMemo(() => {
@@ -291,6 +302,10 @@ export function AdminRentalsTab({
     setDepositStatus('held');
     setStatus('booked');
     setNotes('');
+    setActualReturnDate('');
+    setLateDays('0');
+    setLateFeeAmount('0');
+    setLateFeePaid(false);
     setError('');
     setNotice('');
     setActiveView('schedule');
@@ -312,9 +327,36 @@ export function AdminRentalsTab({
     setDepositStatus(rental.depositStatus);
     setStatus(rental.status);
     setNotes(rental.notes || '');
+    setActualReturnDate(rental.actualReturnDate || '');
+    setLateDays(String(rental.lateDays || 0));
+    setLateFeeAmount(String(rental.lateFeeAmount || 0));
+    setLateFeePaid(Boolean(rental.lateFeePaid));
     setError('');
     setNotice('');
     setFormOpen(true);
+  };
+
+  const handleAutoCalculateFormFee = () => {
+    const refDate = actualReturnDate && /^\d{4}-\d{2}-\d{2}$/.test(actualReturnDate)
+      ? actualReturnDate
+      : todayStr;
+    const preview = calculateRentalLateFee(
+      {
+        endDate,
+        quantity: Math.max(1, Number(quantity) || 1),
+        depositAmount: Math.max(0, Number(depositAmount) || 0),
+        depositStatus,
+        status,
+        lateFeeRateApplied: editing?.status === 'returned' ? editing.lateFeeRateApplied : undefined,
+      },
+      settings,
+      refDate
+    );
+    if (!actualReturnDate && status === 'returned') {
+      setActualReturnDate(refDate);
+    }
+    setLateDays(String(preview.chargeableDays));
+    setLateFeeAmount(String(preview.calculatedFee));
   };
 
   const handleProductSelect = (selectedId: string) => {
@@ -346,6 +388,16 @@ export function AdminRentalsTab({
       setError('Tanggal kembali tidak boleh lebih awal dari tanggal ambil.');
       return;
     }
+    const storeRate = Math.max(0, Math.round(Number(settings.rentalLateFeePerDay) || 0));
+    const parsedLateFee = Math.max(0, Math.round(Number(lateFeeAmount) || 0));
+    const parsedLateDays = Math.min(3650, Math.max(0, Math.round(Number(lateDays) || 0)));
+    const resolvedReturnDate =
+      actualReturnDate && /^\d{4}-\d{2}-\d{2}$/.test(actualReturnDate)
+        ? actualReturnDate
+        : status === 'returned'
+        ? todayStr
+        : '';
+
     setSaving(true);
     try {
       await saveRentalAdmin(
@@ -363,6 +415,14 @@ export function AdminRentalsTab({
           depositStatus,
           status,
           notes: notes.trim(),
+          actualReturnDate: resolvedReturnDate,
+          lateDays: parsedLateDays,
+          lateFeeAmount: parsedLateFee,
+          lateFeeRateApplied:
+            parsedLateFee > 0 || parsedLateDays > 0 || status === 'returned'
+              ? editing?.lateFeeRateApplied ?? storeRate
+              : 0,
+          lateFeePaid: parsedLateFee > 0 ? lateFeePaid : false,
         },
         editing ? { id: editing.id, rentalCode: editing.rentalCode } : undefined
       );
@@ -382,7 +442,15 @@ export function AdminRentalsTab({
 
   const handleQuickPatch = async (
     rental: ClothingRental,
-    patch: { status?: RentalStatus; depositStatus?: DepositStatus },
+    patch: {
+      status?: RentalStatus;
+      depositStatus?: DepositStatus;
+      actualReturnDate?: string;
+      lateDays?: number;
+      lateFeeAmount?: number;
+      lateFeeRateApplied?: number;
+      lateFeePaid?: boolean;
+    },
     successMsg: string
   ) => {
     setBusyId(rental.id);
@@ -394,6 +462,87 @@ export function AdminRentalsTab({
       await onRefresh();
     } catch {
       setError('Gagal memperbarui status sewa.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleMarkReturnedWithFee = async (
+    rental: ClothingRental,
+    returnDate: string,
+    chargeableDays: number,
+    feeAmount: number,
+    rateApplied: number
+  ) => {
+    setBusyId(rental.id);
+    setError('');
+    setNotice('');
+    try {
+      const patch = {
+        status: 'returned' as RentalStatus,
+        actualReturnDate: returnDate,
+        lateDays: chargeableDays,
+        lateFeeAmount: feeAmount,
+        lateFeeRateApplied: rateApplied,
+      };
+      await updateRentalQuickStatusAdmin(rental, patch);
+      const updated: ClothingRental = { ...rental, ...patch };
+      setReceiptRental(updated);
+      setNotice(
+        feeAmount > 0
+          ? `Baju ${rental.rentalCode} dikembalikan. Denda keterlambatan ${formatRupiah(feeAmount)} terkunci di struk.`
+          : `Baju ${rental.rentalCode} ditandai sudah dikembalikan tepat waktu.`
+      );
+      await onRefresh();
+    } catch {
+      setError('Gagal memperbarui pengembalian sewa.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleReturnRental = async (rental: ClothingRental) => {
+    const fee = calculateRentalLateFee(rental, settings, todayStr);
+    if (fee.effectiveFee > 0 || fee.overdueDays > 0) {
+      await handleMarkReturnedWithFee(
+        rental,
+        todayStr,
+        fee.chargeableDays,
+        fee.effectiveFee,
+        fee.ratePerDay
+      );
+      return;
+    }
+    await handleQuickPatch(
+      rental,
+      {
+        status: 'returned',
+        actualReturnDate: todayStr,
+        lateDays: 0,
+        lateFeeAmount: 0,
+        lateFeeRateApplied: fee.ratePerDay,
+      },
+      `Baju ${rental.rentalCode} ditandai sudah dikembalikan tepat waktu.`
+    );
+  };
+
+  const handleToggleLateFeePaid = async (rental: ClothingRental, nextPaid: boolean) => {
+    setBusyId(rental.id);
+    setError('');
+    setNotice('');
+    try {
+      await updateRentalQuickStatusAdmin(rental, { lateFeePaid: nextPaid });
+      setReceiptRental((prev) =>
+        prev && prev.id === rental.id ? { ...prev, lateFeePaid: nextPaid } : prev
+      );
+      setNotice(
+        nextPaid
+          ? `Denda ${rental.rentalCode} ditandai sudah lunas.`
+          : `Denda ${rental.rentalCode} ditandai belum lunas.`
+      );
+      await onRefresh();
+    } catch {
+      setError('Gagal memperbarui status pembayaran denda.');
     } finally {
       setBusyId(null);
     }
@@ -437,6 +586,17 @@ export function AdminRentalsTab({
           </h1>
           <p className="text-sm text-on-surface-muted mt-0.5">
             Atur katalog produk baju (foto, ukuran, harga, deskripsi) serta jadwal pengambilan dan pengembalian penyewa.
+          </p>
+          <p className="text-xs text-on-surface-muted mt-1 font-medium">
+            Tarif denda aktif:{' '}
+            <span className="font-mono text-on-surface">
+              {formatRupiah(settings.rentalLateFeePerDay ?? 0)}
+            </span>{' '}
+            / hari / set · Toleransi{' '}
+            <span className="font-mono text-on-surface">
+              {settings.rentalGracePeriodDays ?? 0}
+            </span>{' '}
+            hari (diatur di menu Pengaturan).
           </p>
         </div>
         {activeView === 'schedule' && (
@@ -988,6 +1148,68 @@ export function AdminRentalsTab({
               </label>
             </div>
 
+            <div className="md:col-span-2 rounded-xl border border-outline bg-surface-muted p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-outline">
+                <div>
+                  <p className="text-xs font-semibold text-on-surface">
+                    Pengembalian &amp; Denda Keterlambatan
+                  </p>
+                  <p className="text-[11px] text-on-surface-muted">
+                    Tarif toko: {formatRupiah(settings.rentalLateFeePerDay ?? 0)}/hari/set · Toleransi {settings.rentalGracePeriodDays ?? 0} hari
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAutoCalculateFormFee}
+                  className="px-3 min-h-[34px] rounded-lg border border-outline-strong bg-surface text-xs font-semibold text-on-surface hover:bg-secondary cursor-pointer"
+                >
+                  Hitung Otomatis
+                </button>
+              </div>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-on-surface">Tanggal Kembali Aktual</span>
+                <input
+                  type="date"
+                  value={actualReturnDate}
+                  onChange={(e) => setActualReturnDate(e.target.value)}
+                  className="px-3 py-2 rounded-lg border border-outline-strong bg-surface font-mono text-base sm:text-xs focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-on-surface">Hari Terlambat (Kena Denda)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="3650"
+                  value={lateDays}
+                  onChange={(e) => setLateDays(e.target.value)}
+                  className="px-3 py-2 rounded-lg border border-outline-strong bg-surface font-mono text-base sm:text-sm tabular-nums focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-on-surface">Denda Keterlambatan (Rp)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="1000000000"
+                  value={lateFeeAmount}
+                  onChange={(e) => setLateFeeAmount(e.target.value)}
+                  className="px-3 py-2 rounded-lg border border-outline-strong bg-surface font-mono text-base sm:text-sm tabular-nums focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none"
+                />
+              </label>
+              {Number(lateFeeAmount) > 0 && (
+                <label className="sm:col-span-3 inline-flex items-center gap-2 text-xs font-medium text-on-surface cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={lateFeePaid}
+                    onChange={(e) => setLateFeePaid(e.target.checked)}
+                    className="w-4 h-4 accent-brand-orange rounded cursor-pointer"
+                  />
+                  <span>Denda keterlambatan sudah dibayar lunas</span>
+                </label>
+              )}
+            </div>
+
             <label className="md:col-span-2 flex flex-col gap-1.5">
               <span className="text-xs font-medium text-on-surface">Catatan Kondisi / Kelengkapan</span>
               <textarea
@@ -1077,7 +1299,11 @@ export function AdminRentalsTab({
         ) : (
           filtered.map((rental) => {
             const overdue = isRentalOverdue(rental, todayStr);
-            const waMsg = `Halo Kak ${rental.customerName}, pengingat sewa ${rental.productName} (${rental.rentalCode}) jadwal kembali ${formatShortIsoDate(rental.endDate)}. Terima kasih!`;
+            const fee = calculateRentalLateFee(rental, settings);
+            const waMsg =
+              fee.effectiveFee > 0
+                ? `Halo Kak ${rental.customerName}, info keterlambatan sewa ${rental.productName} (${rental.rentalCode}). Estimasi denda ${formatRupiah(fee.effectiveFee)} (${fee.chargeableDays} hari kena denda). Mohon konfirmasi pengembalian ya. Terima kasih!`
+                : `Halo Kak ${rental.customerName}, pengingat sewa ${rental.productName} (${rental.rentalCode}) jadwal kembali ${formatShortIsoDate(rental.endDate)}. Terima kasih!`;
             return (
               <article
                 key={rental.id}
@@ -1104,6 +1330,11 @@ export function AdminRentalsTab({
                     <p className="font-medium text-on-surface">
                       {formatShortIsoDate(rental.startDate)} – {formatShortIsoDate(rental.endDate)}
                     </p>
+                    {rental.actualReturnDate && (
+                      <p className="text-[11px] text-on-surface-muted mt-0.5">
+                        Kembali: {formatShortIsoDate(rental.actualReturnDate)}
+                      </p>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="text-[11px] text-on-surface-muted">Sewa / Deposit</p>
@@ -1115,6 +1346,32 @@ export function AdminRentalsTab({
                     </p>
                   </div>
                 </div>
+
+                {(overdue || fee.effectiveFee > 0) && (
+                  <div
+                    className={`rounded-lg px-3 py-2 text-xs border flex items-center justify-between gap-2 ${
+                      fee.effectiveFee > 0 && fee.lateFeePaid
+                        ? 'bg-success-container text-on-success-container border-success'
+                        : 'bg-error-container text-on-error-container border-error'
+                    }`}
+                  >
+                    <span>
+                      {fee.chargeableDays > 0
+                        ? `Telat ${fee.chargeableDays} hari kena denda`
+                        : fee.overdueDays > 0
+                        ? `Telat ${fee.overdueDays} hari (masa toleransi)`
+                        : 'Denda keterlambatan'}
+                    </span>
+                    <span className="font-mono font-bold tabular-nums shrink-0">
+                      {formatRupiah(fee.effectiveFee)}
+                      {fee.effectiveFee > 0
+                        ? fee.lateFeePaid
+                          ? ' · Lunas'
+                          : ' · Belum Lunas'
+                        : ''}
+                    </span>
+                  </div>
+                )}
 
                 {rental.notes && (
                   <p className="text-xs text-on-surface-muted">{rental.notes}</p>
@@ -1141,13 +1398,7 @@ export function AdminRentalsTab({
                     <button
                       type="button"
                       disabled={busyId === rental.id}
-                      onClick={() =>
-                        void handleQuickPatch(
-                          rental,
-                          { status: 'returned' },
-                          `Baju ${rental.rentalCode} ditandai sudah dikembalikan.`
-                        )
-                      }
+                      onClick={() => void handleReturnRental(rental)}
                       className="px-3 min-h-[36px] rounded-lg bg-success text-on-success text-xs font-semibold cursor-pointer disabled:opacity-60"
                     >
                       Selesai Kembali
@@ -1169,6 +1420,14 @@ export function AdminRentalsTab({
                       Kembalikan Deposit
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setReceiptRental(rental)}
+                    className="inline-flex items-center gap-1 px-3 min-h-[36px] rounded-lg border border-outline-strong bg-surface text-xs font-semibold text-on-surface cursor-pointer"
+                  >
+                    <ReceiptText className="w-3.5 h-3.5 text-brand-orange" aria-hidden="true" />
+                    <span>Struk</span>
+                  </button>
                   <a
                     href={formatWhatsAppLink(rental.customerPhone, waMsg)}
                     target="_blank"
@@ -1247,7 +1506,11 @@ export function AdminRentalsTab({
             ) : (
               filtered.map((rental) => {
                 const overdue = isRentalOverdue(rental, todayStr);
-                const waMsg = `Halo Kak ${rental.customerName}, pengingat sewa ${rental.productName} (${rental.rentalCode}) jadwal kembali ${formatShortIsoDate(rental.endDate)}. Terima kasih!`;
+                const fee = calculateRentalLateFee(rental, settings);
+                const waMsg =
+                  fee.effectiveFee > 0
+                    ? `Halo Kak ${rental.customerName}, info keterlambatan sewa ${rental.productName} (${rental.rentalCode}). Estimasi denda ${formatRupiah(fee.effectiveFee)} (${fee.chargeableDays} hari kena denda). Mohon konfirmasi pengembalian ya. Terima kasih!`
+                    : `Halo Kak ${rental.customerName}, pengingat sewa ${rental.productName} (${rental.rentalCode}) jadwal kembali ${formatShortIsoDate(rental.endDate)}. Terima kasih!`;
                 return (
                   <tr key={rental.id} className="hover:bg-surface-muted">
                     <td className="px-4 py-3">
@@ -1272,6 +1535,11 @@ export function AdminRentalsTab({
                       <p className={`text-[11px] ${overdue ? 'text-error font-semibold' : 'text-on-surface-muted'}`}>
                         s/d {formatShortIsoDate(rental.endDate)}
                       </p>
+                      {rental.actualReturnDate && (
+                        <p className="text-[11px] text-on-surface-muted">
+                          Kembali {formatShortIsoDate(rental.actualReturnDate)}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
                       <p className="font-semibold text-on-surface">
@@ -1280,11 +1548,28 @@ export function AdminRentalsTab({
                       <p className="text-[11px] text-on-surface-muted">
                         Dep {formatRupiah(rental.depositAmount)} · {DEPOSIT_STATUS_LABELS[rental.depositStatus]}
                       </p>
+                      {fee.effectiveFee > 0 && (
+                        <p
+                          className={`text-[11px] font-semibold ${
+                            fee.lateFeePaid ? 'text-success' : 'text-error'
+                          }`}
+                        >
+                          Denda {formatRupiah(fee.effectiveFee)}
+                          {fee.lateFeePaid ? ' · Lunas' : ''}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
                       <span className={statusTone(rental)}>
                         {overdue ? 'Jatuh Tempo' : RENTAL_STATUS_LABELS[rental.status]}
                       </span>
+                      {(overdue || fee.chargeableDays > 0) && (
+                        <p className="text-[11px] text-error font-medium">
+                          {fee.chargeableDays > 0
+                            ? `Telat ${fee.chargeableDays} hr`
+                            : `Toleransi (${fee.overdueDays} hr)`}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
@@ -1308,13 +1593,7 @@ export function AdminRentalsTab({
                           <button
                             type="button"
                             disabled={busyId === rental.id}
-                            onClick={() =>
-                              void handleQuickPatch(
-                                rental,
-                                { status: 'returned' },
-                                `Baju ${rental.rentalCode} ditandai sudah dikembalikan.`
-                              )
-                            }
+                            onClick={() => void handleReturnRental(rental)}
                             className="px-2.5 py-1 rounded bg-success text-on-success text-[11px] font-semibold cursor-pointer disabled:opacity-60"
                           >
                             Kembali
@@ -1336,6 +1615,15 @@ export function AdminRentalsTab({
                             Balik Dep
                           </button>
                         )}
+                        <button
+                          type="button"
+                          aria-label={`Struk ${rental.rentalCode}`}
+                          title="Lihat / Cetak Struk & Denda"
+                          onClick={() => setReceiptRental(rental)}
+                          className="p-1.5 rounded hover:bg-secondary text-brand-orange cursor-pointer"
+                        >
+                          <ReceiptText className="w-4 h-4" />
+                        </button>
                         <a
                           href={formatWhatsAppLink(rental.customerPhone, waMsg)}
                           target="_blank"
@@ -1372,6 +1660,17 @@ export function AdminRentalsTab({
         </table>
       </section>
         </>
+      )}
+
+      {receiptRental && (
+        <RentalReceiptModal
+          rental={receiptRental}
+          settings={settings}
+          busy={busyId === receiptRental.id}
+          onClose={() => setReceiptRental(null)}
+          onToggleLateFeePaid={handleToggleLateFeePaid}
+          onMarkReturnedWithFee={handleMarkReturnedWithFee}
+        />
       )}
     </div>
   );

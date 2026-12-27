@@ -44,16 +44,18 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   themeColor: '#F97316',
   logoUrl: '',
   bannerUrl: BIZPRINT_IMAGES.heroStudio,
-  whatsapp: '6281234567890',
-  email: 'halo@bizprint.id',
-  instagram: '@bizprint.id',
-  facebook: 'BizPrint Official',
+  whatsapp: '',
+  email: '',
+  instagram: '',
+  facebook: '',
   businessHours: 'Senin - Sabtu, 08:00 - 17:00 WIB',
-  address: 'Jl. Kemang Raya No. 18, Jakarta Selatan',
-  bankName: 'Bank BCA',
-  bankAccountNumber: '1234567890',
-  bankAccountHolder: 'PT BizPrint Kreasi Nusantara',
+  address: '',
+  bankName: '',
+  bankAccountNumber: '',
+  bankAccountHolder: '',
   paymentGatewayUrl: '',
+  rentalLateFeePerDay: 25000,
+  rentalGracePeriodDays: 0,
 };
 
 export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
@@ -164,8 +166,8 @@ export function formatWhatsAppLink(phone: string, message?: string): string {
   const cleaned = phone.replace(/[^\d]/g, '');
   const normalized = cleaned.startsWith('0')
     ? `62${cleaned.slice(1)}`
-    : cleaned || '6281234567890';
-  const base = `https://wa.me/${normalized}`;
+    : cleaned;
+  const base = normalized ? `https://wa.me/${normalized}` : 'https://wa.me/';
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
 
@@ -287,327 +289,138 @@ export function formatBytes(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export const SAMPLE_SEED_CATEGORIES = [
-  {
-    id: 'cat-sewa-baju',
-    name: 'Sewa Baju & Kostum',
-    slug: 'sewa-baju-kostum',
-    type: 'physical' as ProductType,
-    description: 'Penyewaan kebaya, jas formal, gaun pesta, dan kostum acara siap pakai.',
-  },
-  {
-    id: 'cat-legalitas-usaha',
-    name: 'Legalitas Usaha',
-    slug: 'legalitas-usaha',
-    type: 'service' as ProductType,
-    description: 'Pengurusan NIB (OSS RBA), NPWP pribadi/badan, dan pendirian usaha resmi.',
-  },
-  {
-    id: 'cat-jasa-freelance',
-    name: 'Jasa Freelance',
-    slug: 'jasa-freelance',
-    type: 'service' as ProductType,
-    description: 'Layanan pembuatan website, kelola media sosial, edit video, dan copywriting.',
-  },
-  {
-    id: 'cat-cetak-bisnis',
-    name: 'Cetak Bisnis',
-    slug: 'cetak-bisnis',
-    type: 'physical' as ProductType,
-    description: 'Kartu nama, brosur, company profile, dan perlengkapan cetak kantor.',
-  },
-  {
-    id: 'cat-kemasan',
-    name: 'Kemasan & Merch',
-    slug: 'kemasan-merch',
-    type: 'physical' as ProductType,
-    description: 'Mailer box custom, tote bag kanvas, dan merchandise brand.',
-  },
-  {
-    id: 'cat-template-digital',
-    name: 'Template Digital',
-    slug: 'template-digital',
-    type: 'digital' as ProductType,
-    description: 'Kit identitas visual, template presentasi, dan aset media sosial siap pakai.',
-  },
-  {
-    id: 'cat-jasa-desain',
-    name: 'Jasa Desain',
-    slug: 'jasa-desain',
-    type: 'service' as ProductType,
-    description: 'Konsultasi branding, desain kemasan, dan layout cetak profesional.',
-  },
-];
+export interface RentalLateFeeBreakdown {
+  referenceDate: string;
+  overdueDays: number;
+  graceDays: number;
+  chargeableDays: number;
+  ratePerDay: number;
+  quantity: number;
+  calculatedFee: number;
+  effectiveFee: number;
+  isLate: boolean;
+  isCustomFee: boolean;
+  depositHeld: number;
+  depositApplied: number;
+  refundToCustomer: number;
+  amountDueFromCustomer: number;
+  lateFeePaid: boolean;
+}
 
-export const SAMPLE_SEED_PRODUCTS = [
-  {
-    id: 'prod-sewa-kebaya-modern',
-    name: 'Sewa Kebaya Modern & Setelan Kain',
-    sku: 'BP-SWA-KBY',
-    categoryId: 'cat-sewa-baju',
-    categoryName: 'Sewa Baju & Kostum',
-    type: 'physical' as ProductType,
-    price: 275000,
-    compareAtPrice: 350000,
-    rating: 4.9,
-    reviewCount: 64,
-    stock: 14,
-    active: true,
-    description:
-      'Penyewaan kebaya brokat/payet modern untuk acara wisuda, lamaran, atau kondangan. Termasuk kain lilit senada, selendang, dan biaya dry clean setelah pengembalian.',
-    specs: 'Durasi sewa 3 hari · Ukuran S–XXL · Termasuk dry clean · Deposit Rp 150.000',
-    imageUrl: BIZPRINT_IMAGES.sewaBaju,
+function parseLocalIsoDate(iso?: string): Date | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (
+    Number.isNaN(dt.getTime()) ||
+    dt.getFullYear() !== y ||
+    dt.getMonth() !== m - 1 ||
+    dt.getDate() !== d
+  ) {
+    return null;
+  }
+  return dt;
+}
+
+export function getLocalTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+}
+
+export function diffCalendarDays(fromIso: string, toIso: string): number {
+  const from = parseLocalIsoDate(fromIso);
+  const to = parseLocalIsoDate(toIso);
+  if (!from || !to) return 0;
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((to.getTime() - from.getTime()) / msPerDay);
+}
+
+export function calculateRentalLateFee(
+  rental: {
+    endDate: string;
+    quantity: number;
+    depositAmount: number;
+    depositStatus: DepositStatus;
+    status: RentalStatus;
+    actualReturnDate?: string;
+    lateDays?: number;
+    lateFeeAmount?: number;
+    lateFeeRateApplied?: number;
+    lateFeePaid?: boolean;
   },
-  {
-    id: 'prod-sewa-jas-formal',
-    name: 'Sewa Jas Formal & Tuxedo Pria',
-    sku: 'BP-SWA-JAS',
-    categoryId: 'cat-sewa-baju',
-    categoryName: 'Sewa Baju & Kostum',
-    type: 'physical' as ProductType,
-    price: 320000,
-    compareAtPrice: 400000,
-    rating: 4.8,
-    reviewCount: 48,
-    stock: 18,
-    active: true,
-    description:
-      'Setelan blazer wool-blend charcoal, celana bahan slim-fit, kemeja putih, dan dasi pilihan. Siap pakai untuk sidang, pernikahan, maupun acara korporat.',
-    specs: 'Durasi sewa 3 hari · Ukuran S–XXL · Gratis fitting & dasi · Termasuk dry clean',
-    imageUrl: BIZPRINT_IMAGES.sewaBaju,
+  settings: {
+    rentalLateFeePerDay?: number;
+    rentalGracePeriodDays?: number;
   },
-  {
-    id: 'prod-legalitas-nib-oss',
-    name: 'Pengurusan NIB (OSS RBA) & KBLI UMKM',
-    sku: 'BP-LGL-NIB',
-    categoryId: 'cat-legalitas-usaha',
-    categoryName: 'Legalitas Usaha',
-    type: 'service' as ProductType,
-    price: 250000,
-    compareAtPrice: 350000,
-    rating: 4.9,
-    reviewCount: 112,
-    stock: 50,
-    active: true,
-    description:
-      'Pendampingan penuh penerbitan Nomor Induk Berusaha (NIB) resmi melalui sistem OSS RBA, termasuk konsultasi pemilihan kode KBLI sesuai bidang usaha Anda.',
-    specs: 'Estimasi 1–2 hari kerja · Dokumen PDF resmi OSS · Termasuk konsultasi KBLI',
-    imageUrl: BIZPRINT_IMAGES.legalitasUsaha,
-  },
-  {
-    id: 'prod-legalitas-npwp',
-    name: 'Pendaftaran NPWP Pribadi & Badan Usaha',
-    sku: 'BP-LGL-NPWP',
-    categoryId: 'cat-legalitas-usaha',
-    categoryName: 'Legalitas Usaha',
-    type: 'service' as ProductType,
-    price: 175000,
-    compareAtPrice: 250000,
-    rating: 4.8,
-    reviewCount: 89,
-    stock: 50,
-    active: true,
-    description:
-      'Layanan pengurusan NPWP baru atau pemadanan NIK–NPWP secara tertib untuk kebutuhan legalitas usaha, pengajuan rekening bisnis, dan administrasi pajak.',
-    specs: 'Estimasi 1–3 hari kerja · Kartu NPWP digital · Panduan aktivasi EFIN',
-    imageUrl: BIZPRINT_IMAGES.legalitasUsaha,
-  },
-  {
-    id: 'prod-legalitas-paket-lengkap',
-    name: 'Paket Legalitas Lengkap (PT Perorangan + NIB + NPWP)',
-    sku: 'BP-LGL-PKT',
-    categoryId: 'cat-legalitas-usaha',
-    categoryName: 'Legalitas Usaha',
-    type: 'service' as ProductType,
-    price: 890000,
-    compareAtPrice: 1200000,
-    rating: 5.0,
-    reviewCount: 41,
-    stock: 30,
-    active: true,
-    description:
-      'Paket all-in-one siap jalan untuk UMKM dan startup: pendaftaran PT Perorangan Kemenkumham, penerbitan NIB OSS RBA, dan registrasi NPWP badan usaha.',
-    specs: 'Estimasi 3–5 hari kerja · SK Kemenkumham, NIB & NPWP · Konsultasi WA langsung',
-    imageUrl: BIZPRINT_IMAGES.legalitasUsaha,
-  },
-  {
-    id: 'prod-freelance-website',
-    name: 'Jasa Pembuatan Website & Landing Page UMKM',
-    sku: 'BP-FRL-WEB',
-    categoryId: 'cat-jasa-freelance',
-    categoryName: 'Jasa Freelance',
-    type: 'service' as ProductType,
-    price: 1450000,
-    compareAtPrice: 1950000,
-    rating: 4.9,
-    reviewCount: 37,
-    stock: 10,
-    active: true,
-    description:
-      'Pembuatan website profil bisnis atau landing page penjualan yang responsif di ponsel dan desktop, lengkap dengan integrasi tombol WhatsApp dan optimasi dasar.',
-    specs: 'Estimasi 5–7 hari kerja · Responsif semua layar · 2x revisi · Panduan kelola',
-    imageUrl: BIZPRINT_IMAGES.freelanceWeb,
-  },
-  {
-    id: 'prod-freelance-socmed',
-    name: 'Jasa Kelola Social Media & Konten Bulanan',
-    sku: 'BP-FRL-SMM',
-    categoryId: 'cat-jasa-freelance',
-    categoryName: 'Jasa Freelance',
-    type: 'service' as ProductType,
-    price: 1200000,
-    compareAtPrice: 1500000,
-    rating: 4.8,
-    reviewCount: 29,
-    stock: 12,
-    active: true,
-    description:
-      'Pengelolaan konten Instagram/TikTok selama 1 bulan mencakup perencanaan ide, 16 desain feed/carousel, caption persuasif, riset hashtag, dan jadwal tayang.',
-    specs: 'Durasi 30 hari · 16 konten desain + caption · Laporan performa bulanan',
-    imageUrl: BIZPRINT_IMAGES.freelanceKonten,
-  },
-  {
-    id: 'prod-freelance-edit-video',
-    name: 'Jasa Edit Video Pendek (Reels / TikTok / Shorts)',
-    sku: 'BP-FRL-VID',
-    categoryId: 'cat-jasa-freelance',
-    categoryName: 'Jasa Freelance',
-    type: 'service' as ProductType,
-    price: 350000,
-    compareAtPrice: 450000,
-    rating: 4.9,
-    reviewCount: 53,
-    stock: 25,
-    active: true,
-    description:
-      'Editing profesional untuk 5 video vertikal berdurasi hingga 60 detik lengkap dengan subtitle dinamis, color grading rapi, transisi halus, dan audio bebas hak cipta.',
-    specs: 'Paket 5 video vertikal · Maks 60 detik/video · 2x revisi · Output Full HD',
-    imageUrl: BIZPRINT_IMAGES.freelanceKonten,
-  },
-  {
-    id: 'prod-freelance-copywriting',
-    name: 'Jasa Copywriting, Artikel SEO & Profil Usaha',
-    sku: 'BP-FRL-CPY',
-    categoryId: 'cat-jasa-freelance',
-    categoryName: 'Jasa Freelance',
-    type: 'service' as ProductType,
-    price: 295000,
-    compareAtPrice: 380000,
-    rating: 4.8,
-    reviewCount: 34,
-    stock: 20,
-    active: true,
-    description:
-      'Penulisan naskah promosi, company profile, atau 4 artikel SEO ramah pembaca agar pesan bisnis lebih jelas, meyakinkan, dan mudah ditemukan di pencarian.',
-    specs: 'Estimasi 3–4 hari kerja · 4 artikel @600 kata atau 1 profil · 2x revisi',
-    imageUrl: BIZPRINT_IMAGES.brandTemplates,
-  },
-  {
-    id: 'prod-kartu-nama-310',
-    name: 'Paket Cetak Kartu Nama Bisnis',
-    sku: 'BP-CARD-310',
-    categoryId: 'cat-cetak-bisnis',
-    categoryName: 'Cetak Bisnis',
-    type: 'physical' as ProductType,
-    price: 85000,
-    compareAtPrice: 115000,
-    rating: 4.9,
-    reviewCount: 128,
-    stock: 120,
-    active: true,
-    description:
-      'Dicetak dengan kertas Art Carton 310gsm laminasi doff dua sisi dan opsi aksen foil tepi. Termasuk kotak akrilik penyimpan isi 100 lembar.',
-    specs: 'Ukuran 9 x 5,5 cm · Art Carton 310gsm · Cetak 2 sisi · Isi 100 lembar',
-    imageUrl: BIZPRINT_IMAGES.businessCards,
-  },
-  {
-    id: 'prod-mailer-box-custom',
-    name: 'Custom Rigid Mailer Box (50 pcs)',
-    sku: 'BP-BOX-050',
-    categoryId: 'cat-kemasan',
-    categoryName: 'Kemasan & Merch',
-    type: 'physical' as ProductType,
-    price: 425000,
-    compareAtPrice: 520000,
-    rating: 4.9,
-    reviewCount: 46,
-    stock: 45,
-    active: true,
-    description:
-      'Kotak pengiriman corrugated kraft atau matte putih dilengkapi sabuk kertas brand. Cocok untuk produk skincare, kopi, dan apparel.',
-    specs: 'Dimensi 22 x 15 x 7 cm · Kraft / Matte White · Termasuk 50 belly band',
-    imageUrl: BIZPRINT_IMAGES.packagingBox,
-  },
-  {
-    id: 'prod-brosur-company-profile',
-    name: 'Brosur Tri-Fold & Company Profile',
-    sku: 'BP-BRO-200',
-    categoryId: 'cat-cetak-bisnis',
-    categoryName: 'Cetak Bisnis',
-    type: 'physical' as ProductType,
-    price: 290000,
-    compareAtPrice: 360000,
-    rating: 4.7,
-    reviewCount: 38,
-    stock: 60,
-    active: true,
-    description:
-      'Paket cetak brosur lipat tiga presisi tinggi di atas Art Paper 150gsm matte dengan hasil warna konsisten untuk pameran dan presentasi klien.',
-    specs: 'Ukuran A4 lipat 3 · Art Paper 150gsm · Matte finish · Isi 200 lembar',
-    imageUrl: BIZPRINT_IMAGES.brochurePrint,
-  },
-  {
-    id: 'prod-brand-kit-digital',
-    name: 'Brand Identity & Grid System Kit',
-    sku: 'BP-DIG-101',
-    categoryId: 'cat-template-digital',
-    categoryName: 'Template Digital',
-    type: 'digital' as ProductType,
-    price: 149000,
-    compareAtPrice: 249000,
-    rating: 5.0,
-    reviewCount: 92,
-    stock: 999,
-    active: true,
-    description:
-      'Aset digital lengkap berisi 40+ slide panduan merek, template konten media sosial, palet tipografi, dan sistem grid siap edit.',
-    specs: 'Format Figma & PDF · Lisensi komersial · Tautan unduh setelah verifikasi',
-    imageUrl: BIZPRINT_IMAGES.brandTemplates,
-  },
-  {
-    id: 'prod-merch-totebag-mug',
-    name: 'Starter Pack Merchandise Kantor',
-    sku: 'BP-MRC-025',
-    categoryId: 'cat-kemasan',
-    categoryName: 'Kemasan & Merch',
-    type: 'physical' as ProductType,
-    price: 540000,
-    compareAtPrice: 675000,
-    rating: 4.8,
-    reviewCount: 31,
-    stock: 30,
-    active: true,
-    description:
-      'Bundling tote bag kanvas tebal dan mug keramik matte lengkap dengan hang tag kraft untuk kebutuhan onboarding tim atau event.',
-    specs: 'Isi 10 set · Kanvas 12oz & Keramik 320ml · Hang tag custom',
-    imageUrl: BIZPRINT_IMAGES.merchTotebag,
-  },
-  {
-    id: 'prod-jasa-desain-kemasan',
-    name: 'Jasa Desain Branding & Kemasan Custom',
-    sku: 'BP-SRV-DES',
-    categoryId: 'cat-jasa-desain',
-    categoryName: 'Jasa Desain',
-    type: 'service' as ProductType,
-    price: 750000,
-    compareAtPrice: 950000,
-    rating: 4.9,
-    reviewCount: 58,
-    stock: 15,
-    active: true,
-    description:
-      'Sesi konsultasi kreatif, eksplorasi konsep visual, hingga file final siap cetak (CMYK + bleed) dengan 3 kali putaran revisi terarah.',
-    specs: 'Durasi 5 hari kerja · 3x revisi · File AI, PDF cetak & preview 3D',
-    imageUrl: BIZPRINT_IMAGES.heroStudio,
-  },
-];
+  referenceDateOverride?: string
+): RentalLateFeeBreakdown {
+  const referenceDate =
+    referenceDateOverride ||
+    (rental.actualReturnDate && /^\d{4}-\d{2}-\d{2}$/.test(rental.actualReturnDate)
+      ? rental.actualReturnDate
+      : getLocalTodayIso());
+  const quantity = Math.max(1, Math.round(Number(rental.quantity) || 1));
+  const graceDays = Math.min(30, Math.max(0, Math.round(Number(settings.rentalGracePeriodDays) || 0)));
+  const storeRate = Math.max(0, Math.round(Number(settings.rentalLateFeePerDay) || 0));
+  const ratePerDay =
+    rental.status === 'returned' && typeof rental.lateFeeRateApplied === 'number' && rental.lateFeeRateApplied >= 0
+      ? Math.round(rental.lateFeeRateApplied)
+      : storeRate;
+
+  const isReturned = rental.status === 'returned';
+  const rawOverdueDays =
+    rental.status === 'cancelled'
+      ? 0
+      : Math.max(0, diffCalendarDays(rental.endDate, referenceDate));
+
+  const overdueDays =
+    isReturned && !referenceDateOverride && !rental.actualReturnDate && typeof rental.lateDays === 'number'
+      ? Math.max(0, Math.round(rental.lateDays))
+      : rawOverdueDays;
+
+  const chargeableDays =
+    isReturned && !referenceDateOverride && typeof rental.lateDays === 'number'
+      ? Math.max(0, Math.round(rental.lateDays))
+      : Math.max(0, overdueDays - graceDays);
+
+  const calculatedFee = chargeableDays * ratePerDay * quantity;
+  const hasStoredFee =
+    !referenceDateOverride &&
+    typeof rental.lateFeeAmount === 'number' &&
+    (isReturned ? rental.lateFeeAmount >= 0 : rental.lateFeeAmount > 0);
+  const effectiveFee =
+    rental.status === 'cancelled'
+      ? 0
+      : hasStoredFee
+      ? Math.round(rental.lateFeeAmount!)
+      : calculatedFee;
+  const isCustomFee = hasStoredFee && Math.round(rental.lateFeeAmount!) !== calculatedFee;
+
+  const depositHeld =
+    rental.depositStatus === 'returned' || rental.status === 'cancelled'
+      ? 0
+      : Math.max(0, Math.round(Number(rental.depositAmount) || 0));
+  const depositApplied = Math.min(depositHeld, effectiveFee);
+  const refundToCustomer = Math.max(0, depositHeld - effectiveFee);
+  const amountDueFromCustomer = Math.max(0, effectiveFee - depositHeld);
+
+  return {
+    referenceDate,
+    overdueDays,
+    graceDays,
+    chargeableDays,
+    ratePerDay,
+    quantity,
+    calculatedFee,
+    effectiveFee,
+    isLate: effectiveFee > 0 || chargeableDays > 0 || overdueDays > 0,
+    isCustomFee,
+    depositHeld,
+    depositApplied,
+    refundToCustomer,
+    amountDueFromCustomer,
+    lateFeePaid: Boolean(rental.lateFeePaid),
+  };
+}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   Activity,
   BadgeCheck,
@@ -23,7 +23,6 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  SAMPLE_SEED_PRODUCTS,
   formatDateTimeId,
   formatRupiah,
   getDiscountPercent,
@@ -44,8 +43,6 @@ interface AdminDashboardTabProps {
   proofs: PaymentProof[];
   rentals: ClothingRental[];
   logs: ActivityLog[];
-  seeding: boolean;
-  onSeedCatalog: () => Promise<{ categoriesAdded: number; productsAdded: number }>;
   onSelectTab: (tab: AdminTab) => void;
 }
 
@@ -55,11 +52,8 @@ export function AdminDashboardTab({
   proofs,
   rentals,
   logs,
-  seeding,
-  onSeedCatalog,
   onSelectTab,
 }: AdminDashboardTabProps) {
-  const [seedMessage, setSeedMessage] = useState('');
 
   const metrics = useMemo(() => {
     const verifiedOrders = orders.filter((o) => o.paymentStatus === 'verified');
@@ -170,26 +164,6 @@ export function AdminDashboardTab({
 
   const sevenDayRevenue = chartData.reduce((s, d) => s + d.total, 0);
 
-  const missingSamplesCount = useMemo(() => {
-    const existingMap = new Map(products.map((p) => [p.id, p]));
-    return SAMPLE_SEED_PRODUCTS.filter((p) => {
-      const existing = existingMap.get(p.id);
-      return !existing || (!existing.compareAtPrice && !existing.rating);
-    }).length;
-  }, [products]);
-
-  const handleSeed = async () => {
-    setSeedMessage('');
-    const res = await onSeedCatalog();
-    if (res.productsAdded === 0 && res.categoriesAdded === 0) {
-      setSeedMessage('Semua produk dan kategori contoh sudah tersedia di database.');
-    } else {
-      setSeedMessage(
-        `${res.productsAdded} produk contoh dan ${res.categoriesAdded} kategori baru berhasil dimuat ke database.`
-      );
-    }
-  };
-
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -200,21 +174,6 @@ export function AdminDashboardTab({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          {missingSamplesCount > 0 && (
-            <button
-              type="button"
-              disabled={seeding}
-              onClick={handleSeed}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-orange text-on-brand-orange text-xs font-semibold hover:bg-brand-orange-hover disabled:opacity-60 whitespace-nowrap cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {seeding
-                  ? 'Memuat...'
-                  : `Muat Produk Contoh (${missingSamplesCount})`}
-              </span>
-            </button>
-          )}
           <button
             type="button"
             onClick={() => onSelectTab('settings')}
@@ -225,15 +184,6 @@ export function AdminDashboardTab({
           </button>
         </div>
       </header>
-
-      {seedMessage && (
-        <div
-          role="status"
-          className="p-3.5 rounded-lg bg-success-container text-on-success-container border border-success text-sm"
-        >
-          {seedMessage}
-        </div>
-      )}
 
       {/* 6 KPI Cards */}
       <section aria-label="Metrik Utama" className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">

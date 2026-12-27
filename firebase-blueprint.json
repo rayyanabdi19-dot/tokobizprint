@@ -35,6 +35,9 @@
         "bankName": { "type": "string", "maxLength": 80 },
         "bankAccountNumber": { "type": "string", "maxLength": 60 },
         "bankAccountHolder": { "type": "string", "maxLength": 120 },
+        "paymentGatewayUrl": { "type": "string", "maxLength": 500 },
+        "rentalLateFeePerDay": { "type": "number" },
+        "rentalGracePeriodDays": { "type": "number" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["storeName", "themeColor", "whatsapp", "email", "updatedAt"]
@@ -171,6 +174,50 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["imageUrl", "sortOrder", "active", "updatedAt"]
+    },
+    "ClothingRental": {
+      "title": "ClothingRental",
+      "description": "Clothing/costume rental schedule with deposit tracking, return date, and late-fee billing snapshot.",
+      "type": "object",
+      "properties": {
+        "rentalCode": { "type": "string", "pattern": "^SW-[A-Z0-9]{5}$", "maxLength": 12 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "size": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "quantity": { "type": "number" },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "endDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "rentalPrice": { "type": "number" },
+        "depositAmount": { "type": "number" },
+        "depositStatus": { "type": "string", "enum": ["held", "returned", "forfeited"] },
+        "status": { "type": "string", "enum": ["booked", "picked_up", "returned", "cancelled"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "actualReturnDate": { "type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$", "maxLength": 10 },
+        "lateDays": { "type": "number" },
+        "lateFeeAmount": { "type": "number" },
+        "lateFeeRateApplied": { "type": "number" },
+        "lateFeePaid": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "rentalCode",
+        "customerName",
+        "customerPhone",
+        "productName",
+        "size",
+        "quantity",
+        "startDate",
+        "endDate",
+        "rentalPrice",
+        "depositAmount",
+        "depositStatus",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -213,6 +260,10 @@
     "/storeSettings/{settingId}/banners/{bannerId}": {
       "schema": { "$ref": "#/entities/HeroBanner" },
       "description": "Up to 5 storefront hero carousel slides; publicly readable for default store, admin writable."
+    },
+    "/rentals/{rentalId}": {
+      "schema": { "$ref": "#/entities/ClothingRental" },
+      "description": "Admin-managed clothing rental schedules, deposits, return dates, and late-fee billing."
     }
   }
 }
